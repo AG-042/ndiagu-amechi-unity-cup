@@ -1,0 +1,282 @@
+[
+  {
+    "model": "tournament.edition",
+    "pk": 1,
+    "fields": {
+      "name": "Ndiagu Amechi Unity Cup",
+      "slug": "demo",
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.team",
+    "pk": 1,
+    "fields": {
+      "edition": 1,
+      "name": "Cedar FC",
+      "group": "A"
+    }
+  },
+  {
+    "model": "tournament.team",
+    "pk": 2,
+    "fields": {
+      "edition": 1,
+      "name": "River United",
+      "group": "A"
+    }
+  },
+  {
+    "model": "tournament.team",
+    "pk": 3,
+    "fields": {
+      "edition": 1,
+      "name": "Hill Rovers",
+      "group": "A"
+    }
+  },
+  {
+    "model": "tournament.team",
+    "pk": 4,
+    "fields": {
+      "edition": 1,
+      "name": "Forest FC",
+      "group": "B"
+    }
+  },
+  {
+    "model": "tournament.team",
+    "pk": 5,
+    "fields": {
+      "edition": 1,
+      "name": "Valley City",
+      "group": "B"
+    }
+  },
+  {
+    "model": "tournament.team",
+    "pk": 6,
+    "fields": {
+      "edition": 1,
+      "name": "Meadow Athletic",
+      "group": "B"
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 1,
+    "fields": {
+      "edition": 1,
+      "stage": "group",
+      "home": 1,
+      "away": 2,
+      "home_score": 2,
+      "away_score": 0,
+      "published": true,
+      "kickoff": "2027-01-02T15:00:00+01:00",
+      "venue": "Demo Community Pitch"
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 2,
+    "fields": {
+      "edition": 1,
+      "stage": "group",
+      "home": 3,
+      "away": 1,
+      "home_score": 1,
+      "away_score": 1,
+      "published": true,
+      "kickoff": "2027-01-03T15:00:00+01:00",
+      "venue": "Demo Community Pitch"
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 3,
+    "fields": {
+      "edition": 1,
+      "stage": "group",
+      "home": 2,
+      "away": 3,
+      "home_score": null,
+      "away_score": null,
+      "published": true,
+      "kickoff": "2027-01-04T15:00:00+01:00",
+      "venue": "Demo Community Pitch"
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 4,
+    "fields": {
+      "edition": 1,
+      "stage": "group",
+      "home": 4,
+      "away": 5,
+      "home_score": 1,
+      "away_score": 0,
+      "published": true,
+      "kickoff": "2027-01-05T15:00:00+01:00",
+      "venue": "Demo Community Pitch"
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 5,
+    "fields": {
+      "edition": 1,
+      "stage": "group",
+      "home": 6,
+      "away": 4,
+      "home_score": null,
+      "away_score": null,
+      "published": true,
+      "kickoff": "2027-01-06T15:00:00+01:00",
+      "venue": "Demo Community Pitch"
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 6,
+    "fields": {
+      "edition": 1,
+      "stage": "group",
+      "home": 5,
+      "away": 6,
+      "home_score": null,
+      "away_score": null,
+      "published": true,
+      "kickoff": "2027-01-07T15:00:00+01:00",
+      "venue": "Demo Community Pitch"
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 7,
+    "fields": {
+      "edition": 1,
+      "stage": "semi",
+      "home_label": "Winner Group A",
+      "away_label": "Runner-up Group B",
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 8,
+    "fields": {
+      "edition": 1,
+      "stage": "semi",
+      "home_label": "Winner Group B",
+      "away_label": "Runner-up Group A",
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.match",
+    "pk": 9,
+    "fields": {
+      "edition": 1,
+      "stage": "final",
+      "home_label": "Winner Semifinal 1",
+      "away_label": "Winner Semifinal 2",
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.player",
+    "pk": 1,
+    "fields": {
+      "team": 1,
+      "name": "Demo Forward",
+      "is_keeper": false,
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.player",
+    "pk": 2,
+    "fields": {
+      "team": 1,
+      "name": "Demo Playmaker",
+      "is_keeper": false,
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.player",
+    "pk": 3,
+    "fields": {
+      "team": 2,
+      "name": "Demo Keeper",
+      "is_keeper": true,
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.player",
+    "pk": 4,
+    "fields": {
+      "team": 4,
+      "name": "Demo Winger",
+      "is_keeper": false,
+      "published": true
+    }
+  },
+  {
+    "model": "tournament.playerstat",
+    "pk": 1,
+    "fields": {
+      "match": 1,
+      "player": 1,
+      "goals": 2,
+      "assists": 0,
+      "saves": 0
+    }
+  },
+  {
+    "model": "tournament.playerstat",
+    "pk": 2,
+    "fields": {
+      "match": 1,
+      "player": 2,
+      "goals": 0,
+      "assists": 1,
+      "saves": 0
+    }
+  },
+  {
+    "model": "tournament.playerstat",
+    "pk": 3,
+    "fields": {
+      "match": 1,
+      "player": 3,
+      "goals": 0,
+      "assists": 0,
+      "saves": 4
+    }
+  },
+  {
+    "model": "tournament.playerstat",
+    "pk": 4,
+    "fields": {
+      "match": 4,
+      "player": 4,
+      "goals": 1,
+      "assists": 0,
+      "saves": 0
+    }
+  },
+  {
+    "model": "tournament.news",
+    "pk": 1,
+    "fields": {
+      "edition": 1,
+      "title": "Welcome to the demo edition",
+      "body": "Explore the tournament format, follow the sample fixtures and see how the standings and player leaderboards update.",
+      "published_at": "2026-12-01T08:00:00+01:00"
+    }
+  }
+]

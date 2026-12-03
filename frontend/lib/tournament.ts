@@ -1,0 +1,23 @@
+export type Match = { id: number; stage: string; kickoff: string | null; home: string; away: string; venue: string; score: [number, number] | null; status?: string; home_id?: number | null; away_id?: number | null; shootout_score?: [number,number] | null; statistics?: {player:number;name:string;team_id:number;goals:number;assists:number;clean_sheet:boolean}[] };
+export type Row = { team: string; played: number; won: number; drawn: number; lost: number; gd: number; points: number };
+export type Metric = "goals" | "assists" | "clean_sheets";
+export type Leader = { id: number; name: string; team: string; total: number };
+export type Cup = {
+  name: string; slug: string; matches: Match[];
+  data_revision?: number; venue?: string; rules_text?: string; rules_status?: string; qualification_rules_confirmed?: boolean; qualification_status?: string;
+  teams?: {id:number;name:string;sponsor:string;group:string}[];
+  standings: Record<"A" | "B", Row[]>; leaders: Record<Metric, Leader[]>;
+  news: { id: number; title: string; body: string; published_at: string }[];
+};
+export const cupName = "Ndiagu Amechi Unity Cup";
+const datetime = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+export function kickoffLabel(kickoff: string | null) {
+  return kickoff ? `${datetime.format(new Date(kickoff))} WAT` : "Kickoff to be confirmed";
+}
+export function overviewMatches(matches: Match[], now: number) {
+  const fixtures = matches.filter((m) => m.score === null).sort((a, b) => (a.kickoff ? Date.parse(a.kickoff) : Infinity) - (b.kickoff ? Date.parse(b.kickoff) : Infinity) || a.id - b.id);
+  const results = matches.filter((m) => m.score !== null).sort((a, b) => (b.kickoff ? Date.parse(b.kickoff) : -Infinity) - (a.kickoff ? Date.parse(a.kickoff) : -Infinity) || b.id - a.id);
+  const scheduled = fixtures.filter((m) => !m.status || m.status === "scheduled");
+  const next = scheduled.find((m) => m.kickoff && Date.parse(m.kickoff) >= now);
+  return { fixtures, results, featured: next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
+}
