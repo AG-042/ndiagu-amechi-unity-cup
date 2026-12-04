@@ -10,7 +10,7 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 function isSection(value: string): value is Section { return Object.hasOwn(sections, value); }
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { section } = await params;
-  return { title: `${isSection(section) ? sections[section].title : "Page not found"} | NACU Unity Cup` };
+  return { title: `${isSection(section) ? sections[section].title : "Page not found"} | NAUC Unity Cup` };
 }
 export default async function TournamentSection({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { slug, section } = await params;

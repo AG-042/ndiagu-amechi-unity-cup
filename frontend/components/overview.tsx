@@ -13,7 +13,7 @@ export function SiteHeader({ data, slug }: { data: Cup | null; slug?: string }) 
   return <header className="site-header">
     <a className="skip-link" href="#main">Skip to content</a>
     <div className="header-inner">
-      <a className="brand" href="/" aria-label={`${cupName} home`}><span className="brand-symbol"><Icon name="trophy"/></span><span><strong>NACU<span className="brand-divider">/</span>Unity Cup</strong><span className="brand-caption">Ndiagu Amechi</span></span></a>
+      <a className="brand" href="/" aria-label={`${cupName} home`}><span className="brand-symbol"><Icon name="trophy"/></span><span><strong>NAUC<span className="brand-divider">/</span>Unity Cup</strong><span className="brand-caption">Ndiagu Amechi</span></span></a>
       <div className="header-meta"><span className="edition-tag">{data?.slug === "demo" ? "Demo edition" : data?.name ?? "Tournament"}</span><span className="header-time"><Icon name="clock"/>West Africa Time</span></div>
     </div>
     <div className="nav-shell"><SiteNav base={base}/></div>
@@ -55,17 +55,43 @@ export function Overview({ data, now }: { data: Cup; now: number }) {
   const { fixtures, results, featured } = overviewMatches(data.matches, now);
   const base = `/editions/${encodeURIComponent(data.slug)}`;
   return <>
-    <section className="page-heading"><div><p className="eyebrow">{data.name}</p><h1>Tournament overview<span>.</span></h1><p className="page-description">The next kickoff. The latest result. Your team’s place.</p></div><Link className="button button-primary" href={`${base}/matches`}><Icon name="calendar"/>Match schedule</Link></section>
-    <DemoNotice data={data}/>
-    <div className="spotlight-grid">
-      {featured ? <FeaturedMatch match={featured}/> : <section className="featured-match"><span className="featured-label"><Icon name="calendar"/>Next match</span><h2>Fixtures are on their way.</h2><p>No upcoming match or result has been published.</p></section>}
-      <section className="recent-results surface"><SectionHeading title="Latest results" icon="ball"><Link className="text-link" href={`${base}/matches?view=results`}>View all</Link></SectionHeading>{results.slice(0, 2).map((m) => <MatchRow key={m.id} match={m}/>)}{!results.length && <EmptyState>Results will appear after matches are played.</EmptyState>}</section>
+    <div className="programme-overview">
+      <DemoNotice data={data}/>
+      <section className="programme-cover" aria-labelledby="programme-title">
+        <div className="programme-intro">
+          <p className="programme-kicker"><Icon name="trophy"/> Matchday programme</p>
+          <h1 id="programme-title">Ndiagu Amechi <span>Unity Cup</span></h1>
+          <p className="programme-description">The next kickoff. The latest result. Your team’s place.</p>
+          <Link className="button programme-primary" href={base + "/matches"}><Icon name="calendar"/> Match schedule <Icon name="chevron"/></Link>
+        </div>
+        {featured ? <FeaturedMatch match={featured}/> : <section className="featured-match programme-empty">
+          <span className="featured-label"><Icon name="calendar"/> Match schedule</span>
+          <h2>Fixtures are on their way.</h2><p>No upcoming match or result has been published.</p>
+        </section>}
+      </section>
+
+      <div className="programme-match-columns">
+        <section className="section-block programme-latest"><SectionHeading title="Latest results" icon="ball"><Link className="text-link" href={base + "/matches?view=results"}>View all results</Link></SectionHeading>
+          <div className="surface">{results.slice(0, 2).map((m) => <MatchRow key={m.id} match={m}/>)}{!results.length && <EmptyState>Results will appear after matches are played.</EmptyState>}</div>
+        </section>
+        <section className="section-block programme-upcoming"><SectionHeading title="Coming up" icon="calendar"><Link className="text-link" href={base + "/matches?view=fixtures"}>All fixtures</Link></SectionHeading>
+          <div className="surface">{fixtures.slice(0, 3).map((m) => <MatchRow key={m.id} match={m}/>)}{!fixtures.length && <EmptyState>No fixtures published yet.</EmptyState>}</div>
+        </section>
+      </div>
+
+      <section className="section-block programme-standings"><SectionHeading title="Group standings" icon="table"><Link className="text-link" href={base + "/standings"}>Full standings</Link></SectionHeading>
+        <div className="standings-stack">{(["A", "B"] as const).map((group) => <div className="surface" key={group}><StandingsTable group={group} rows={data.standings[group]}/></div>)}</div>
+        <p className="section-note"><Icon name="info"/>Table updates from approved results. Complete ties never qualify alphabetically.</p>
+      </section>
+
+      <div className="explore-grid programme-explore">{[
+        ["teams", "The teams", "Meet the clubs in each group.", "shield"],
+        ["players", "Player leaders", "Goals, assists and goalkeeper clean sheets.", "users"],
+        ["news", "Around the cup", "The latest tournament updates.", "news"],
+      ].map(([path, title, description, icon]) => <Link className="explore-card surface" data-section={path} href={base + "/" + path} key={path}>
+        <span className="programme-explore-icon"><Icon name={icon as IconName}/></span><h2>{title}</h2><p>{description}</p><span>Explore <Icon name="chevron"/></span>
+      </Link>)}</div>
     </div>
-    <div className="competition-grid">
-      <section className="section-block"><SectionHeading title="Coming up" icon="calendar"><Link className="text-link" href={`${base}/matches?view=fixtures`}>All fixtures</Link></SectionHeading><div className="surface">{fixtures.slice(0,3).map((m) => <MatchRow key={m.id} match={m}/>)}{!fixtures.length && <EmptyState>No fixtures published yet.</EmptyState>}</div></section>
-      <section className="section-block"><SectionHeading title="Group standings" icon="table"><Link className="text-link" href={`${base}/standings`}>Full standings</Link></SectionHeading><div className="standings-stack">{(["A", "B"] as const).map((group) => <div className="surface" key={group}><StandingsTable group={group} rows={data.standings[group]}/></div>)}</div><p className="section-note"><Icon name="info"/>Table updates from approved results. Complete ties never qualify alphabetically.</p></section>
-    </div>
-    <div className="explore-grid">{[["teams","The teams","Meet the clubs in each group.","shield"],["players","Player leaders","Goals, assists and goalkeeper clean sheets.","users"],["news","Around the cup","The latest tournament updates.","news"]].map(([path,title,description,icon]) => <Link className="explore-card surface" href={`${base}/${path}`} key={path}><Icon name={icon as IconName}/><h2>{title}</h2><p>{description}</p><span>Explore <Icon name="chevron"/></span></Link>)}</div>
     <p className="section-note"><Icon name="info"/><Link href={`${base}/rules`}>Competition rules and organizer decisions</Link> · {data.rules_status === "confirmed" ? "Rules confirmed" : "Some decisions pending"}</p>
     <DataFooter data={data} now={now}/>
   </>;
