@@ -16,11 +16,14 @@ Optional limited accounts use `--role "Score Editor"`. They can draft and submit
 
 ## Organizer workflow
 
+On phones, use the bottom navigation: **Home**, **Fixtures**, **Results** and **Tools**. Home highlights the next scheduled fixture and, for publishers, submissions they can review. Tools has short descriptions and links to teams, players, news, settings and the public site. Your working edition stays selected as you move between organizer pages.
+
+
 1. In Edition & venue, create/select an edition, set its one shared venue, and publish it when ready. Choose the current edition for the public homepage.
 2. In Teams, enter each team name and sponsor. Assign Group A or B, or leave a team unassigned until ready.
 3. Add players to a team and check Goalkeeper where appropriate. Player publication remains explicit.
 4. In Fixtures, manually create group, semifinal or final fixtures. Enter a date/time in WAT with both teams left unassigned if needed. For a group match with participants, both teams must belong to the same group. Publish the fixture when ready.
-5. In Results, select a fixture with both teams assigned. Enter scores, goals, assists and goalkeeper clean sheets. Publish result saves and publishes the score and statistics in one transaction; Save draft keeps the candidate private. A published result also publishes its fixture, while an unpublished edition remains private.
+5. In Results, select a fixture with both teams assigned. Enter scores, goals, assists and goalkeeper clean sheets. Save private draft keeps the candidate private. A score editor can submit their draft for review. With publishing permission, Review & publish shows a confirmation before the score and statistics are made public in one transaction. A published result also publishes its fixture, while an unpublished edition remains private.
 6. Corrections create immutable revisions with a required reason. The previously approved revision remains public until the correction is published. There is no direct editing of public score fields through fixture forms.
 7. In News, enter a heading and body, then Publish news. Publication time comes from the backend clock; the form has no scheduling fields.
 
