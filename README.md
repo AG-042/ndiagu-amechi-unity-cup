@@ -66,4 +66,4 @@ Confirmed qualification uses points, goal difference and goals scored, followed 
 
 For existing databases, run `migrate` and `setup_control_roles`; **do not reload demo fixtures over staff edits**. The data migration imports existing scores into approved snapshots without changing original fixture values. Legacy saves remain stored but are no longer shown or entered; clean sheets are explicitly recorded, never inferred from saves.
 
-Production hosting is not configured here. Set `DJANGO_CSRF_TRUSTED_ORIGINS` to the actual frontend origin when deploying, alongside the existing secret, host, HTTPS and database configuration.
+For production hosting, see the [Vercel deployment guide](docs/vercel.md).
