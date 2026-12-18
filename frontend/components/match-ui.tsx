@@ -1,10 +1,17 @@
 import type { Match } from "../lib/tournament";
 import { kickoffLabel } from "../lib/tournament";
+import { getTeamCrest } from "../lib/team-crests";
 import { Icon } from "./icon";
 
 export function TeamIdentity({ name, large = false }: { name: string; large?: boolean }) {
+  const { initials, ink, accent } = getTeamCrest(name);
   return <span className={`team-identity${large ? " team-large" : ""}`}>
-    <span className="team-crest" aria-hidden="true"><span>{name.split(" ").slice(0, 2).map((word) => word[0]).join("")}</span></span>
+    <svg className="team-crest" viewBox="0 0 36 40" aria-hidden="true" focusable="false">
+      <path d="M3 3H33V22Q33 30 18 37Q3 30 3 22Z" fill={ink}/>
+      <path d="M6 6H30V22Q30 28 18 33.6Q6 28 6 22Z" fill="none" stroke={accent} strokeOpacity=".75" strokeWidth="1.15"/>
+      <path d="M15 10.5H21" stroke={accent} strokeWidth="1.3" strokeLinecap="round"/>
+      <text x="18" y="24" fill="#fff" fontSize="12.5" fontWeight="800" textAnchor="middle">{initials}</text>
+    </svg>
     <span className="team-name">{name}</span>
   </span>;
 }
