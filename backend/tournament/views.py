@@ -23,6 +23,16 @@ def tournament(request):
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
+def tournament_revision(request):
+    edition = public_edition(request.query_params.get("edition"))
+    headers = {"Cache-Control": "no-store"}
+    if edition is None:
+        return Response({"detail": "No published edition found."}, status=404, headers=headers)
+    return Response({"data_revision": edition.data_revision}, headers=headers)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
 def editions(request):
     return Response(list(Edition.objects.filter(published=True).order_by("-is_active", "-pk").values("id", "name", "slug", "is_active")))
 

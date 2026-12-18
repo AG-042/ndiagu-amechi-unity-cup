@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { AutoUpdates } from "./auto-updates";
 import type { ReactNode } from "react";
 import type { Cup } from "../lib/tournament";
 import { SiteHeader } from "./overview";
@@ -6,5 +8,9 @@ import Link from "next/link";
 import "../app/public-programme.css";
 
 export function PageShell({ data, slug, children }: { data: Cup | null; slug?: string; children: ReactNode }) {
-  return <div className="public-site"><SiteHeader data={data} slug={slug}/><main id="main" className="container">{children}</main><footer className="site-footer"><div className="container footer-inner"><Link className="footer-brand" href="/"><Icon name="trophy"/><strong>NAUC Unity Cup</strong></Link><p>Community. Football. Unity.</p><span>{data?.slug === "demo" ? "Demo edition · Fictional data" : "Ndiagu Amechi Unity Cup"}</span></div></footer></div>;
+  // Ignore organizer-only changes to revision counters and timestamps.
+  const publicKey = data && createHash("sha256").update(JSON.stringify(data, (key, value) =>
+    (key === "data_revision" || key === "updated_at") ? undefined : value
+  )).digest("hex");
+  return <div className="public-site"><SiteHeader data={data} slug={slug}/><main id="main" className="container">{data && publicKey && <AutoUpdates key={data.slug} edition={data.slug} revision={data.data_revision ?? 0} publicKey={publicKey}/>}{children}</main><footer className="site-footer"><div className="container footer-inner"><Link className="footer-brand" href="/"><Icon name="trophy"/><strong>NAUC Unity Cup</strong></Link><p>Community. Football. Unity.</p><span>{data?.slug === "demo" ? "Demo edition · Fictional data" : "Ndiagu Amechi Unity Cup"}</span></div></footer></div>;
 }

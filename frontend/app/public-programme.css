@@ -226,3 +226,29 @@
   .team-page-link { padding-inline: 11px; }
   .team-page-action > span { display: none; }
 }
+
+/* Matchday motion: only newly shown content and intentional interactions move. */
+.matchday-update-strip {
+  display: flex; justify-content: flex-end; padding-top: 10px;
+}
+.matchday-update-badge {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 23px;
+  border-radius: 99px; padding: 3px 8px; color: #295641; background: #e4eddc;
+  font-size: .69rem; font-weight: 720; line-height: 1.35;
+}
+.matchday-update-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; }
+.matchday-update-badge[data-state="updated"] { background: #d9f38e; color: #23491f; }
+.matchday-update-badge[data-state="paused"] { background: #f4e6cc; color: #634715; }
+@media (prefers-reduced-motion: no-preference) {
+  .public-site :is(.programme-intro, .page-heading) { animation: matchday-enter 220ms ease-out both; }
+  .public-site .programme-cover > .featured-match { animation: matchday-enter 280ms ease-out both; }
+  .public-site :is(.team-page-link, .match-tabs a, .text-link) { transition: background-color 150ms ease, color 150ms ease; }
+  .public-site .team-page-action .icon { transition: transform 150ms ease-out; }
+  .public-site .team-page-link:is(:hover, :focus-visible) .team-page-action .icon { transform: translateX(3px); }
+  .public-site :is(.score-confirmed, .matchday-update-badge[data-state="updated"]) { animation: matchday-confirm 260ms ease-out both; }
+  @keyframes matchday-enter { from { opacity: .55; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  @keyframes matchday-confirm { from { box-shadow: 0 0 0 4px #8abf575e; } to { box-shadow: 0 0 0 0 #8abf5700; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-site .is-refreshing { animation: none; }
+}

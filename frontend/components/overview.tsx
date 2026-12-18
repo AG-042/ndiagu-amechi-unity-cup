@@ -5,7 +5,6 @@ import { RefreshControl } from "./refresh-control";
 import { Icon, type IconName } from "./icon";
 import { FeaturedMatch, MatchRow, TeamIdentity } from "./match-ui";
 import Link from "next/link";
-import { AutoUpdates } from "./auto-updates";
 import { SiteNav } from "./site-nav";
 
 export function SiteHeader({ data, slug }: { data: Cup | null; slug?: string }) {
@@ -49,7 +48,7 @@ export function DemoNotice({ data }: { data: Cup }) {
   return data.slug === "demo" ? <div className="demo-notice"><Icon name="info"/><p><strong>You’re viewing the demo edition.</strong> All teams, players and scores are fictional.</p></div> : null;
 }
 export function DataFooter({ data, now }: { data: Cup; now: number }) {
-  return <div className="data-footer"><p><Icon name="clock"/>Snapshot loaded <time dateTime={new Date(now).toISOString()}>{kickoffLabel(new Date(now).toISOString())}</time></p><AutoUpdates edition={data.slug} revision={data.data_revision ?? 0}/><RefreshControl edition={data.slug}/></div>;
+  return <div className="data-footer"><p><Icon name="clock"/>Snapshot loaded <time dateTime={new Date(now).toISOString()}>{kickoffLabel(new Date(now).toISOString())}</time></p><RefreshControl edition={data.slug}/></div>;
 }
 export function Overview({ data, now }: { data: Cup; now: number }) {
   const { fixtures, results, featured } = overviewMatches(data.matches, now);
