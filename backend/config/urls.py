@@ -20,4 +20,5 @@ urlpatterns = [
     path("api/v1/editions/<slug:slug>/<str:resource>/<int:pk>/", views.edition_resource),
     path("api/health/", views.health),
     path("api/tournament/", views.tournament),
+    path("api/tournament/revision/", views.tournament_revision),
 ]

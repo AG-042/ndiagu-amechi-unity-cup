@@ -35,6 +35,11 @@ class TournamentTests(TestCase):
         self.assertEqual(self.client.get("/api/tournament/?edition=draft").status_code, 404)
         self.assertEqual(self.client.post("/api/tournament/").status_code, 405)
         self.assertEqual(self.client.get("/api/health/").json(), {"status": "ok"})
+        revision = self.client.get("/api/tournament/revision/?edition=demo")
+        self.assertEqual(revision.json(), {"data_revision": data["data_revision"]})
+        self.assertIn("no-store", revision["Cache-Control"])
+        self.assertEqual(self.client.get("/api/tournament/revision/?edition=draft").status_code, 404)
+        self.assertEqual(self.client.post("/api/tournament/revision/").status_code, 405)
 
     def test_knockout_results_dont_change_group_standings(self):
         match = Match.objects.get(pk=7)
@@ -46,9 +51,13 @@ class TournamentTests(TestCase):
         from .services.results import create_revision, submit_revision, decide_revision
         editor = get_user_model().objects.create_superuser("editor", password="test-only-password")
         publisher = get_user_model().objects.create_superuser("publisher", password="test-only-password")
+        endpoint = "/api/tournament/revision/?edition=demo"
+        before = self.client.get(endpoint).json()["data_revision"]
         revision = create_revision(editor, match.pk, match.version, home_score=6, away_score=0)
         submit_revision(editor, revision.pk)
+        self.assertEqual(self.client.get(endpoint).json()["data_revision"], before)
         decide_revision(publisher, revision.pk, True)
+        self.assertGreater(self.client.get(endpoint).json()["data_revision"], before)
         data = self.client.get("/api/tournament/?edition=demo").json()
         self.assertEqual(data["standings"]["A"][0]["points"], 4)
         self.assertEqual(data["matches"][6]["score"], [6, 0])
