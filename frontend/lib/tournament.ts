@@ -2,10 +2,12 @@ export type Match = { id: number; stage: string; kickoff: string | null; home: s
 export type Row = { team: string; played: number; won: number; drawn: number; lost: number; gd: number; points: number };
 export type Metric = "goals" | "assists" | "clean_sheets";
 export type Leader = { id: number; name: string; team: string; total: number };
+export type RosterPlayer = { id: number; name: string; is_keeper: boolean };
+export type Team = { id: number; name: string; sponsor: string; group: string };
 export type Cup = {
   name: string; slug: string; matches: Match[];
   data_revision?: number; venue?: string; rules_text?: string; rules_status?: string; qualification_rules_confirmed?: boolean; qualification_status?: string;
-  teams?: {id:number;name:string;sponsor:string;group:string}[];
+  teams?: Team[];
   standings: Record<"A" | "B", Row[]>; leaders: Record<Metric, Leader[]>;
   news: { id: number; title: string; body: string; published_at: string }[];
 };

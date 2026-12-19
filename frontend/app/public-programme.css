@@ -252,3 +252,9 @@
 @media (prefers-reduced-motion: reduce) {
   .public-site .is-refreshing { animation: none; }
 }
+
+.roster-heading { flex-wrap: wrap; }
+.roster-heading h1 .team-identity { font: inherit; gap: .45em; }
+.roster-heading h1 .team-crest { width: 1em; height: 1.12em; flex-shrink: 0; }
+.roster-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.roster-player { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; min-height: 46px; padding: 11px 16px; overflow-wrap: anywhere; }
