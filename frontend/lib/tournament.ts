@@ -1,5 +1,5 @@
 export type Match = { id: number; stage: string; kickoff: string | null; home: string; away: string; venue: string; score: [number, number] | null; status?: string; home_id?: number | null; away_id?: number | null; shootout_score?: [number,number] | null; statistics?: {player:number;name:string;team_id:number;goals:number;assists:number;clean_sheet:boolean}[] };
-export type Row = { team: string; played: number; won: number; drawn: number; lost: number; gd: number; points: number };
+export type Row = { id?: number; team: string; played: number; won: number; drawn: number; lost: number; gd: number; points: number };
 export type Metric = "goals" | "assists" | "clean_sheets";
 export type Leader = { id: number; name: string; team: string; total: number };
 export type RosterPlayer = { id: number; name: string; is_keeper: boolean };
@@ -22,4 +22,19 @@ export function overviewMatches(matches: Match[], now: number) {
   const scheduled = fixtures.filter((m) => !m.status || m.status === "scheduled");
   const next = scheduled.find((m) => m.kickoff && Date.parse(m.kickoff) >= now);
   return { fixtures, results, featured: next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
+}
+
+export type TeamRosterLinks = { byId: Record<number, string>; byName: Record<string, string> };
+export function getTeamRosterLinks(data: Pick<Cup, "slug" | "teams">): TeamRosterLinks {
+  const pairs = (data.teams ?? []).map(({ id, name }) =>
+    ({ id, name, href: `/editions/${encodeURIComponent(data.slug)}/teams/${id}` }));
+  return {
+    byId: Object.fromEntries(pairs.map(({ id, href }) => [id, href])),
+    byName: Object.fromEntries(pairs.map(({ name, href }) => [name, href])),
+  };
+}
+export function teamRosterHref(links: TeamRosterLinks, name: string, id?: number | null) {
+  if (id === null) return undefined;
+  if (id !== undefined) return links.byId[id];
+  return Object.hasOwn(links.byName, name) ? links.byName[name] : undefined;
 }
