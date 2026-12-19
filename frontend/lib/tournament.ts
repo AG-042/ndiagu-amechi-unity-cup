@@ -1,4 +1,4 @@
-export type Match = { id: number; stage: string; kickoff: string | null; home: string; away: string; venue: string; score: [number, number] | null; status?: string; home_id?: number | null; away_id?: number | null; shootout_score?: [number,number] | null; statistics?: {player:number;name:string;team_id:number;goals:number;assists:number;clean_sheet:boolean}[] };
+export type Match = { id: number; stage: string; kickoff: string | null; home: string; away: string; venue: string; score: [number, number] | null; is_live?: boolean; live_score?: [number, number] | null; status?: string; home_id?: number | null; away_id?: number | null; shootout_score?: [number,number] | null; statistics?: {player:number;name:string;team_id:number;goals:number;assists:number;clean_sheet:boolean}[] };
 export type Row = { id?: number; team: string; played: number; won: number; drawn: number; lost: number; gd: number; points: number };
 export type Metric = "goals" | "assists" | "clean_sheets";
 export type Leader = { id: number; name: string; team: string; total: number };
@@ -30,15 +30,21 @@ function onWatMatchday(match: Match, now: number) {
   const kickoff = Date.parse(match.kickoff);
   return kickoff >= watDayStart(now) && kickoff < nextWatMidnight(now);
 }
+export function publicLiveScore(match: Match): [number, number] | null {
+  if (match.score !== null || match.is_live !== true || match.status === "cancelled" || match.status === "postponed" || match.status === "finished") return null;
+  const score = match.live_score;
+  return Array.isArray(score) && score.length === 2 && score.every((n) => Number.isSafeInteger(n) && n >= 0) ? score : null;
+}
 export function overviewMatches(matches: Match[], now: number) {
   const fixtures = matches.filter((m) => m.score === null).sort((a, b) => (a.kickoff ? Date.parse(a.kickoff) : Infinity) - (b.kickoff ? Date.parse(b.kickoff) : Infinity) || a.id - b.id);
   const results = matches.filter((m) => m.score !== null).sort((a, b) => (b.kickoff ? Date.parse(b.kickoff) : -Infinity) - (a.kickoff ? Date.parse(a.kickoff) : -Infinity) || b.id - a.id);
   const scheduled = fixtures.filter((m) => !m.status || m.status === "scheduled");
+  const live = fixtures.find((m) => publicLiveScore(m) !== null);
   const next = scheduled.find((m) => m.kickoff && Date.parse(m.kickoff) >= now);
   // A kickoff alone never means play has started. Only a published score is official.
   const todayOfficial = results.find((m) => m.status !== "cancelled" && m.status !== "postponed" && onWatMatchday(m, now));
   const todayPending = scheduled.find((m) => onWatMatchday(m, now));
-  return { fixtures, results, featured: todayOfficial ?? todayPending ?? next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
+  return { fixtures, results, featured: live ?? todayOfficial ?? todayPending ?? next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
 }
 
 export type TeamRosterLinks = { byId: Record<number, string>; byName: Record<string, string> };

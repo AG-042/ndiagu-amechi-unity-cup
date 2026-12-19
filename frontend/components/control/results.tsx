@@ -7,6 +7,7 @@ import { Icon } from "../icon";
 import { kickoffLabel } from "./dashboard";
 import { useOrganizer } from "./frame";
 import type { Data, Item } from "./workspace";
+import { LiveScorePanel, staffLiveScore } from "./live-score";
 
 export type Stat = { player: number; goals: number; assists: number; clean_sheet: boolean };
 export type Revision = { id: number; match: number; home_score: number; away_score: number; extra_home: number | null; extra_away: number | null; shootout_home: number | null; shootout_away: number | null; statistics: Stat[]; state: string; reason: string; decision_note: string; author: number | null; author_name: string; base_revision: number | null };
@@ -19,6 +20,7 @@ export function ResultEditor({ data, reload, initialView }: { data: Data; reload
   const user = useOrganizer();
   const [showForm, setShowForm] = useState(initialView === "record" && user.can_submit);
   const [matchId, setMatchId] = useState(0);
+  const [formEntry, setFormEntry] = useState(0);
   const [filter, setFilter] = useState(views.some(([key]) => key === initialView) ? initialView! : user.can_review && !user.can_publish_self ? "submitted" : "all");
   const [notice, setNotice] = useState("");
   const recordTrigger = useRef<HTMLButtonElement>(null);
@@ -37,6 +39,14 @@ export function ResultEditor({ data, reload, initialView }: { data: Data; reload
     requestAnimationFrame(() => recordTrigger.current?.focus());
   }
 
+  function openLiveFinal(id: number) {
+    setNotice("");
+    setMatchId(id);
+    setFormEntry((entry) => entry + 1);
+    setShowForm(true);
+    requestAnimationFrame(() => formTitle.current?.focus());
+  }
+
   async function saved(published: boolean) {
     closeForm();
     setFilter(published ? "approved" : "draft");
@@ -45,6 +55,7 @@ export function ResultEditor({ data, reload, initialView }: { data: Data; reload
   }
 
   return <>
+    {user.can_publish_live === true && <LiveScorePanel matches={data.matches} editions={data.editions} reload={reload} onRecordFinal={openLiveFinal}/>}
     <div className="control-results-command surface">
       <div><h2>Match results</h2><p>Drafts stay private. Only published results change the public standings.</p></div>
       {user.can_submit && <button ref={recordTrigger} className="button button-primary" type="button" onClick={() => {
@@ -64,7 +75,7 @@ export function ResultEditor({ data, reload, initialView }: { data: Data; reload
         </label>
         {!match && <p className="control-help">Pick a published match to record a correction. The existing result stays public until the correction is approved.</p>}
         {match && <p className="control-field-hint">{kickoffLabel(match.kickoff)}</p>}
-        {match && <ScoreForm key={String(match.id) + "-" + String(match.version)} match={match} data={data} saved={saved}/>}
+        {match && <ScoreForm key={String(match.id) + "-" + String(match.version) + "-" + formEntry} match={match} data={data} saved={saved}/>}
       </> : <><p className="control-help">There are no eligible fixtures in this edition. Assign two teams to a scheduled fixture first.</p><Link href="/control/matches" className="button">Open Fixtures <Icon name="chevron"/></Link></>}
     </section>}
     <div className="control-section-heading"><div><h2>Result activity</h2><p>Find a draft, review a submission or check what’s public.</p></div></div>
@@ -82,7 +93,8 @@ export function ResultEditor({ data, reload, initialView }: { data: Data; reload
 function ScoreForm({ match, data, saved }: { match: Item; data: Data; saved: (published: boolean) => Promise<void> }) {
   const user = useOrganizer();
   const approved = data.revisions.find((r) => r.id === match.approved_revision);
-  const [score, setScore] = useState({ home_score: String(approved?.home_score ?? ""), away_score: String(approved?.away_score ?? "") });
+  const live = staffLiveScore(match);
+  const [score, setScore] = useState({ home_score: String(approved?.home_score ?? live?.[0] ?? ""), away_score: String(approved?.away_score ?? live?.[1] ?? "") });
   const [reason, setReason] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [extra, setExtra] = useState({
@@ -130,7 +142,7 @@ function ScoreForm({ match, data, saved }: { match: Item; data: Data; saved: (pu
     }} onChange={() => { if (confirming) setConfirming(false); }}>
     <fieldset disabled={busy}>
       <legend>2. Enter the match score</legend>
-      <p className="control-field-hint">Enter the score before any penalty shootout.</p>
+      <p className="control-field-hint">{live ? "Prefilled from the live scoreboard. Confirm the official score before publishing." : "Enter the score before any penalty shootout."}</p>
       <div className="control-score-inputs">
         {(["home_score","away_score"] as const).map((key) => <label key={key}>{String(key === "home_score" ? match.home_name : match.away_name)}
           <input type="number" inputMode="numeric" min={0} max={32767} step={1} required value={score[key]} placeholder="0" onChange={(e) => setScore({ ...score, [key]: e.target.value })}/>
