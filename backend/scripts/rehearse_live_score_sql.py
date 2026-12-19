@@ -30,24 +30,21 @@ head = subprocess.check_output(("git", "rev-parse", "HEAD"), text=True).strip()
 assert re.fullmatch(r"[0-9a-f]{40}", head)
 
 sql = f"""-- Unity Cup live-score migration from checkout {head}.
-BEGIN;
-SET LOCAL lock_timeout = '3s';
-SET LOCAL statement_timeout = '30s';
-LOCK TABLE django_migrations IN SHARE ROW EXCLUSIVE MODE;
-DO $nauc_guard$
+DO $nauc_live_scores$
 BEGIN
+    PERFORM set_config('lock_timeout', '3s', true);
+    LOCK TABLE django_migrations IN SHARE ROW EXCLUSIVE MODE;
     IF NOT EXISTS (SELECT 1 FROM django_migrations WHERE app = 'tournament' AND name = '{PRIOR}') THEN
         RAISE EXCEPTION 'NAUC prior migration missing; no changes applied';
     END IF;
     IF EXISTS (SELECT 1 FROM django_migrations WHERE app = 'tournament' AND name = '{TARGET}') THEN
         RAISE EXCEPTION 'NAUC target migration already recorded; no changes applied';
     END IF;
-END;
-$nauc_guard$;
 {chr(10).join(generated[1:-1])}
-INSERT INTO django_migrations (app, name, applied)
-VALUES ('tournament', '{TARGET}', CURRENT_TIMESTAMP);
-COMMIT;
+    INSERT INTO django_migrations (app, name, applied)
+    VALUES ('tournament', '{TARGET}', CURRENT_TIMESTAMP);
+END;
+$nauc_live_scores$;
 """
 connections.close_all()
 
@@ -59,8 +56,7 @@ with psycopg.connect(guard_connection, autocommit=True) as test:
     try:
         test.execute("BEGIN")
         test.execute("DELETE FROM django_migrations WHERE app = %s AND name = %s", ("tournament", PRIOR))
-        # Remove the leading BEGIN to nest the guard in this rollback-only transaction.
-        test.execute(sql[sql.index("SET LOCAL"):])
+        test.execute(sql)
     except psycopg.errors.RaiseException as error:
         assert "prior migration missing" in str(error)
     else:
