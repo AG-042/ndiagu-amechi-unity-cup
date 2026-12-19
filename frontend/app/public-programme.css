@@ -258,3 +258,22 @@
 .roster-heading h1 .team-crest { width: 1em; height: 1.12em; flex-shrink: 0; }
 .roster-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .roster-player { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; min-height: 46px; padding: 11px 16px; overflow-wrap: anywhere; }
+
+/* The crest and name share one target, with no change to their card layout. */
+.public-site .team-roster-link {
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+  border-radius: 5px;
+}
+.public-site .team-roster-link:is(:hover, :focus-visible) .team-name,
+.public-site .leader-team-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.public-site :is(.team-roster-link, .leader-team-link):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.public-site .bracket-match .team-crest { width: 24px; height: 27px; }
+.public-site .leader-list .leader-team-link { display: inline-block; }

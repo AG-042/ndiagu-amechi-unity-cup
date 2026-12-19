@@ -1,10 +1,10 @@
-import type { Match } from "../lib/tournament";
+import type { Match, TeamRosterLinks } from "../lib/tournament";
 import { MatchRow } from "./match-ui";
 import { Icon } from "./icon";
 import Link from "next/link";
 
 export type MatchFilters = { view?: string; team?: string; stage?: string };
-export function MatchBrowser({ matches, filters, teams, basePath }: { matches: Match[]; filters: MatchFilters; teams: string[]; basePath: string }) {
+export function MatchBrowser({ matches, filters, teams, teamLinks, basePath }: { matches: Match[]; filters: MatchFilters; teams: string[]; teamLinks: TeamRosterLinks; basePath: string }) {
   const view = ["fixtures", "results"].includes(filters.view ?? "") ? filters.view! : "all";
   const visible = matches.filter((m) => (view === "all" || (view === "results" ? m.score !== null : m.score === null)) && (!filters.team || m.home === filters.team || m.away === filters.team) && (!filters.stage || m.stage === filters.stage));
   const href = (value: string) => {
@@ -23,7 +23,7 @@ export function MatchBrowser({ matches, filters, teams, basePath }: { matches: M
       <button className="button button-small" type="submit">Apply</button>
     </form>
     <div className="match-count">{visible.length} {visible.length === 1 ? "match" : "matches"}<span>All times WAT</span></div>
-    {visible.map((match) => <MatchRow key={match.id} match={match}/>)}
+    {visible.map((match) => <MatchRow key={match.id} match={match} teamLinks={teamLinks}/>)}
     {!visible.length && <div className="empty"><Icon name="calendar"/><p>No matches in this view.</p><Link href={basePath}>Clear filters</Link></div>}
   </div>;
 }

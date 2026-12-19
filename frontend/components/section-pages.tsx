@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Cup } from "../lib/tournament";
-import { overviewMatches } from "../lib/tournament";
+import { getTeamRosterLinks, overviewMatches, teamRosterHref } from "../lib/tournament";
 import { DemoNotice, EmptyState, KnockoutBracket, SectionHeading, StandingsTable } from "./overview";
 import { MatchBrowser, type MatchFilters } from "./match-browser";
 import { Leaderboard } from "./leaderboard";
@@ -22,12 +22,13 @@ export function SectionPage({ section, data, filters }: { section: Section; data
   const { fixtures, results } = overviewMatches(data.matches, Date.now());
   const teams = (data.teams?.map((team) => team.name) ?? [...data.standings.A, ...data.standings.B].map((row) => row.team)).sort();
   const info = sections[section];
+  const teamLinks = getTeamRosterLinks(data);
   return <>
     <div className="page-heading"><div><p className="eyebrow">{data.name}</p><h1>{info.title}<span>.</span></h1><p className="page-description">{info.description}</p></div><Link className="text-link" href={base}>Back to overview</Link></div>
     <DemoNotice data={data}/>
-    {section === "matches" && <div className="dedicated-matches"><MatchBrowser matches={[...fixtures,...results]} filters={filters} teams={teams} basePath={`${base}/matches`}/><aside className="page-aside surface"><Icon name="calendar"/><h2>Plan your next match</h2><p>Filter by team or stage to find a fixture. Unconfirmed kickoff times are labelled clearly.</p><Link className="button" href={`${base}/teams`}>Browse teams</Link><p className="section-note">Scheduled matches have no score. Full-time results use the currently published tournament data.</p></aside></div>}
-    {section === "standings" && <><div className="standings-page-grid">{(["A","B"] as const).map((group) => <section className="surface" key={group}><StandingsTable group={group} rows={data.standings[group]}/><details className="full-table"><summary>View full Group {group} table<Icon name="down"/></summary><StandingsTable group={group} rows={data.standings[group]} full/></details></section>)}</div><div className="provisional-notice"><Icon name="info"/><p><strong>Group standings.</strong> Points, goal difference and goals scored determine the order. Complete ties require an organizer decision; alphabetical ordering is for display only.</p><Link href={`${base}/rules`}>Read rules</Link></div><KnockoutBracket data={data}/></>}
-    {section === "players" && <div className="dedicated-matches"><section className="surface"><Leaderboard leaders={data.leaders}/></section><aside className="page-aside surface"><Icon name="users"/><h2>About these statistics</h2><p>Totals reflect explicitly recorded player statistics. Goals, assists and clean-sheet definitions remain pending organizer confirmation.</p><Link className="text-link" href={`${base}/teams`}>Browse team squads</Link><Link className="text-link" href={`${base}/rules`}>Competition rules</Link></aside></div>}
+    {section === "matches" && <div className="dedicated-matches"><MatchBrowser matches={[...fixtures,...results]} filters={filters} teams={teams} teamLinks={teamLinks} basePath={`${base}/matches`}/><aside className="page-aside surface"><Icon name="calendar"/><h2>Plan your next match</h2><p>Filter by team or stage to find a fixture. Unconfirmed kickoff times are labelled clearly.</p><Link className="button" href={`${base}/teams`}>Browse teams</Link><p className="section-note">Scheduled matches have no score. Full-time results use the currently published tournament data.</p></aside></div>}
+    {section === "standings" && <><div className="standings-page-grid">{(["A","B"] as const).map((group) => <section className="surface" key={group}><StandingsTable group={group} rows={data.standings[group]} teamLinks={teamLinks}/><details className="full-table"><summary>View full Group {group} table<Icon name="down"/></summary><StandingsTable group={group} rows={data.standings[group]} teamLinks={teamLinks} full/></details></section>)}</div><div className="provisional-notice"><Icon name="info"/><p><strong>Group standings.</strong> Points, goal difference and goals scored determine the order. Complete ties require an organizer decision; alphabetical ordering is for display only.</p><Link href={`${base}/rules`}>Read rules</Link></div><KnockoutBracket data={data} teamLinks={teamLinks}/></>}
+    {section === "players" && <div className="dedicated-matches"><section className="surface"><Leaderboard leaders={data.leaders} teamLinks={teamLinks}/></section><aside className="page-aside surface"><Icon name="users"/><h2>About these statistics</h2><p>Totals reflect explicitly recorded player statistics. Goals, assists and clean-sheet definitions remain pending organizer confirmation.</p><Link className="text-link" href={`${base}/teams`}>Browse team squads</Link><Link className="text-link" href={`${base}/rules`}>Competition rules</Link></aside></div>}
     {section === "teams" && <div className="standings-page-grid teams-page-grid">{(["A", "B"] as const).map((group) => {
       const roster = data.teams?.filter((team) => team.group === group) ??
         data.standings[group].map((row) => ({ id: null, name: row.team, sponsor: "" }));
@@ -37,7 +38,7 @@ export function SectionPage({ section, data, filters }: { section: Section; data
           <span>{roster.length} {roster.length === 1 ? "team" : "teams"}</span>
         </header>
         {roster.length ? <ul className="team-page-list" role="list">{roster.map((team) => <li key={team.name}>
-          <Link className="team-page-link" prefetch={false} href={team.id ? `${base}/teams/${team.id}` : `${base}/matches?team=${encodeURIComponent(team.name)}`}
+          <Link className="team-page-link" prefetch={false} href={teamRosterHref(teamLinks, team.name, team.id) ?? `${base}/matches?team=${encodeURIComponent(team.name)}`}
             aria-label={`View ${team.id ? "squad" : "matches"} for ${team.name}`}>
             <div className="team-page-detail">
               <TeamIdentity name={team.name}/>
