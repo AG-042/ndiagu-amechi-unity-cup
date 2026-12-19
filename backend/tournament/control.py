@@ -14,6 +14,7 @@ from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 from .models import ControlAudit, Edition, Match, News, Player, ResultRevision, Team
 from .services.results import audit, create_revision, decide_revision, require, submit_revision
+from .services.live_scores import LIVE_PERMISSIONS, LiveConflict, update_live_score
 
 
 class StaffAccess(BasePermission):
@@ -48,6 +49,7 @@ class ControlView(APIView):
 
 def identity(user):
     return dict(id=user.pk, username=user.username, can_manage=user.has_perm("tournament.change_match"),
+                can_publish_live=all(user.has_perm(f"tournament.{permission}") for permission in LIVE_PERMISSIONS),
                 can_publish_self=user.has_perm("tournament.publish_own_result"), can_submit=user.has_perm("tournament.submit_result"), can_review=user.has_perm("tournament.approve_result"))
 
 
@@ -108,10 +110,12 @@ class PlayerSerializer(serializers.ModelSerializer):
 class MatchSerializer(serializers.ModelSerializer):
     home_name = serializers.CharField(source="home.name", read_only=True, default="")
     away_name = serializers.CharField(source="away.name", read_only=True, default="")
+    is_live = serializers.BooleanField(read_only=True)
+    live_score = serializers.ListField(child=serializers.IntegerField(), read_only=True, allow_null=True)
     class Meta:
         model = Match
-        fields = ("id", "edition", "stage", "home", "away", "home_name", "away_name", "home_label", "away_label", "kickoff", "published", "status", "approved_revision", "version", "home_score", "away_score")
-        read_only_fields = ("approved_revision", "version", "home_score", "away_score")
+        fields = ("id", "edition", "stage", "home", "away", "home_name", "away_name", "home_label", "away_label", "kickoff", "published", "status", "approved_revision", "version", "home_score", "away_score", "is_live", "live_score", "live_version")
+        read_only_fields = ("approved_revision", "version", "home_score", "away_score", "live_version")
 
 
 class NewsSerializer(serializers.ModelSerializer):
@@ -166,8 +170,8 @@ class ResourcesView(ControlView):
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
         if model == Match:
-            if any(key in request.data for key in ("home_score", "away_score", "approved_revision")):
-                raise ValidationError("Enter scores through Results & review.")
+            if any(key in request.data for key in ("home_score", "away_score", "approved_revision", "live_score", "is_live", "live_version", "live_home_score", "live_away_score")):
+                raise ValidationError("Enter scores through Results & review or Live scoring.")
             if any(key in values and (not obj or values[key] != getattr(obj, key)) for key in ("home", "away")):
                 values["auto_assigned"] = False
             if pk and request.data.get("version") != obj.version:
@@ -176,6 +180,11 @@ class ResourcesView(ControlView):
                 raise ValidationError("Publish a reviewed result to mark a match as finished.")
             if obj and obj.approved_revision_id and values.get("status", obj.status) != "finished":
                 raise ValidationError("A published result must be corrected through result review.")
+            if obj and obj.is_live:
+                if any(key in values and values[key] != getattr(obj, key) for key in ("home", "away", "edition", "stage")):
+                    raise ValidationError("Participants and stage are locked while a match is live.")
+                if values.get("status", obj.status) != "scheduled" or not values.get("published", obj.published):
+                    values.update(live_home_score=None, live_away_score=None, live_version=obj.live_version + 1)
             if obj and obj.revisions.exists() and any(key in values and values[key] != getattr(obj, key) for key in ("home", "away", "edition", "stage")):
                 raise ValidationError("Participants and stage are locked once result revisions exist.")
         if model == Team and obj and "edition" in values and values["edition"].pk != obj.edition_id and (obj.players.exists() or Match.objects.filter(Q(home=obj) | Q(away=obj)).exists()):
@@ -191,6 +200,10 @@ class ResourcesView(ControlView):
         if model == Edition and candidate.is_active:
             Edition.objects.exclude(pk=candidate.pk).filter(is_active=True).update(is_active=False)
         candidate.full_clean()
+        if model == Edition and obj and not candidate.published:
+            candidate.matches.filter(live_home_score__isnull=False).update(
+                live_home_score=None, live_away_score=None, live_version=F("live_version") + 1,
+            )
         if model == Match and obj:
             update_values = {field.attname: getattr(candidate, field.attname) for field in model._meta.concrete_fields if field.name not in ("id", "version", "approved_revision", "home_score", "away_score")}
             if not Match.objects.filter(pk=obj.pk, version=request.data["version"]).update(**update_values, version=F("version") + 1):
@@ -214,6 +227,38 @@ class ResourcesView(ControlView):
         if pk is None:
             return Response(status=405)
         return self.write(request, resource, pk)
+
+
+class LiveScoreInputSerializer(serializers.Serializer):
+    action = serializers.ChoiceField(choices=("start", "score"))
+    match_version = serializers.IntegerField(min_value=1)
+    live_version = serializers.IntegerField(min_value=0)
+    home_score = serializers.IntegerField(min_value=0, max_value=32767, required=False)
+    away_score = serializers.IntegerField(min_value=0, max_value=32767, required=False)
+
+    def validate(self, attrs):
+        scores = ("home_score" in attrs, "away_score" in attrs)
+        if attrs["action"] == "score" and not all(scores):
+            raise ValidationError("Enter both scores.")
+        if attrs["action"] == "start" and any(scores):
+            raise ValidationError("A live match starts at 0–0. Enter subsequent scores separately.")
+        return attrs
+
+
+class LiveScoreView(ControlView):
+    def post(self, request, pk):
+        for permission in LIVE_PERMISSIONS:
+            require(request.user, permission)
+        serializer = LiveScoreInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        get_object_or_404(Match, pk=pk)
+        try:
+            match = update_live_score(request.user, pk, **serializer.validated_data)
+        except Match.DoesNotExist:
+            return Response({"detail": "Fixture no longer exists."}, status=404)
+        except LiveConflict as exc:
+            return Response({"detail": str(exc)}, status=409)
+        return Response(MatchSerializer(match).data)
 
 
 class RevisionInputSerializer(serializers.Serializer):
@@ -250,7 +295,14 @@ class RevisionsView(ControlView):
         if publish:
             require(request.user, "publish_own_result")
         match_id, version = data.pop("match"), data.pop("match_version")
-        get_object_or_404(Match, pk=match_id)
+        match = get_object_or_404(Match, pk=match_id)
+        if publish:
+            # Final approval and live updates both lock the edition before the fixture.
+            edition_id = match.edition_id
+            Edition.objects.select_for_update().get(pk=edition_id)
+            match = get_object_or_404(Match.objects.select_for_update(), pk=match_id)
+            if match.edition_id != edition_id or match.version != version:
+                raise ValidationError("The match changed. Refresh before entering a result.")
         revision = create_revision(request.user, match_id, version, **data)
         if publish:
             submit_revision(request.user, revision.pk)

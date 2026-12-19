@@ -16,6 +16,7 @@ def match_data(match, players):
         revision = None
     return {
         "id": match.pk, "stage": match.get_stage_display(), "stage_code": match.stage, "status": match.status,
+        "is_live": match.is_live, "live_score": match.live_score,
         "kickoff": match.kickoff, "home": match.home.name if match.home_id else match.home_label or "TBD",
         "away": match.away.name if match.away_id else match.away_label or "TBD", "home_id": match.home_id, "away_id": match.away_id,
         "venue": match.edition.venue, "score": [revision.home_score + (revision.extra_home or 0), revision.away_score + (revision.extra_away or 0)] if revision else None,
