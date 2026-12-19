@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { overviewMatches, kickoffLabel } from '../lib/tournament.ts';
+import { overviewMatches, kickoffLabel, nextWatMidnight, watDayStart } from '../lib/tournament.ts';
 
 const now = Date.parse('2026-12-03T12:00:00Z');
 const match = (id, kickoff, score = null) => ({ id, kickoff, score, stage: 'Group stage', home: 'Home', away: 'Away', venue: '' });
@@ -21,4 +21,31 @@ test('overdue fixtures never become live or a result; empty schedule is honest',
 test('unknown kickoff and WAT formatting', () => {
   assert.equal(kickoffLabel(null), 'Kickoff to be confirmed');
   assert.match(kickoffLabel('2026-12-03T12:00:00Z'), /1:00 pm WAT$/i);
+});
+
+test('official result holds until 23:00 UTC (midnight in Lagos)', () => {
+  const official = match(11, '2026-12-20T15:00:00Z', [0, 0]);
+  const next = match(12, '2026-12-21T15:00:00Z');
+  assert.equal(overviewMatches([next, official], Date.parse('2026-12-20T22:59:59.999Z')).featured, official);
+  assert.equal(overviewMatches([next, official], Date.parse('2026-12-20T23:00:00Z')).featured, next);
+});
+test('today’s fixture remains featured while its official score is pending', () => {
+  const today = match(11, '2026-12-20T15:00:00Z');
+  const future = match(12, '2026-12-22T15:00:00Z');
+  const view = overviewMatches([future, today], Date.parse('2026-12-20T19:00:00Z'));
+  assert.equal(view.featured, today);
+  assert.equal(view.featured.score, null);
+  assert.equal(view.results.length, 0);
+});
+test('postponed and cancelled matches do not block the next fixture', () => {
+  const future = match(12, '2026-12-22T15:00:00Z');
+  const blocked = ['postponed', 'cancelled'].map((status, i) => ({ ...match(i+1, '2026-12-20T15:00:00Z'), status }));
+  assert.equal(overviewMatches([...blocked, future], Date.parse('2026-12-20T19:00:00Z')).featured, future);
+});
+test('WAT midnight rollover handles the new year', () => {
+  const before = Date.parse('2026-12-31T22:59:59Z');
+  assert.equal(nextWatMidnight(before), Date.parse('2026-12-31T23:00:00Z'));
+  const after = Date.parse('2026-12-31T23:00:00Z');
+  assert.equal(watDayStart(after), after);
+  assert.equal(nextWatMidnight(after), Date.parse('2027-01-01T23:00:00Z'));
 });

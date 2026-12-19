@@ -16,12 +16,29 @@ const datetime = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", mo
 export function kickoffLabel(kickoff: string | null) {
   return kickoff ? `${datetime.format(new Date(kickoff))} WAT` : "Kickoff to be confirmed";
 }
+const dayMs = 86_400_000;
+const watOffsetMs = 3_600_000;
+// Africa/Lagos is UTC+01:00 year-round for the tournament's dates.
+export function watDayStart(now: number) {
+  return Math.floor((now + watOffsetMs) / dayMs) * dayMs - watOffsetMs;
+}
+export function nextWatMidnight(now: number) {
+  return watDayStart(now) + dayMs;
+}
+function onWatMatchday(match: Match, now: number) {
+  if (!match.kickoff) return false;
+  const kickoff = Date.parse(match.kickoff);
+  return kickoff >= watDayStart(now) && kickoff < nextWatMidnight(now);
+}
 export function overviewMatches(matches: Match[], now: number) {
   const fixtures = matches.filter((m) => m.score === null).sort((a, b) => (a.kickoff ? Date.parse(a.kickoff) : Infinity) - (b.kickoff ? Date.parse(b.kickoff) : Infinity) || a.id - b.id);
   const results = matches.filter((m) => m.score !== null).sort((a, b) => (b.kickoff ? Date.parse(b.kickoff) : -Infinity) - (a.kickoff ? Date.parse(a.kickoff) : -Infinity) || b.id - a.id);
   const scheduled = fixtures.filter((m) => !m.status || m.status === "scheduled");
   const next = scheduled.find((m) => m.kickoff && Date.parse(m.kickoff) >= now);
-  return { fixtures, results, featured: next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
+  // A kickoff alone never means play has started. Only a published score is official.
+  const todayOfficial = results.find((m) => m.status !== "cancelled" && m.status !== "postponed" && onWatMatchday(m, now));
+  const todayPending = scheduled.find((m) => onWatMatchday(m, now));
+  return { fixtures, results, featured: todayOfficial ?? todayPending ?? next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
 }
 
 export type TeamRosterLinks = { byId: Record<number, string>; byName: Record<string, string> };

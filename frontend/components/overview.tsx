@@ -6,6 +6,7 @@ import { Icon, type IconName } from "./icon";
 import { FeaturedMatch, MatchRow, TeamIdentity } from "./match-ui";
 import Link from "next/link";
 import { SiteNav } from "./site-nav";
+import { MatchdayRollover } from "./matchday-rollover";
 
 export function SiteHeader({ data, slug }: { data: Cup | null; slug?: string }) {
   const base = `/editions/${encodeURIComponent(data?.slug ?? slug ?? "current")}`;
@@ -58,6 +59,7 @@ export function Overview({ data, now }: { data: Cup; now: number }) {
   const teamLinks = getTeamRosterLinks(data);
   const base = `/editions/${encodeURIComponent(data.slug)}`;
   return <>
+    <MatchdayRollover renderedAt={now}/>
     <div className="programme-overview">
       <DemoNotice data={data}/>
       <section className="programme-cover" aria-labelledby="programme-title">
