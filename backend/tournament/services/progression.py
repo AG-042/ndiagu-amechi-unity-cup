@@ -72,7 +72,7 @@ def bracket_match(edition, slot, stage):
 def assign(edition, match, home, away, actor):
     if (match.home_id, match.away_id) == (home, away):
         return True
-    if match.revisions.exists() or ((match.home_id or match.away_id) and not match.auto_assigned):
+    if match.is_live or match.revisions.exists() or ((match.home_id or match.away_id) and not match.auto_assigned):
         return False  # Never silently replace manually assigned or played participants.
     Match.objects.filter(pk=match.pk).update(home_id=home, away_id=away, auto_assigned=True, version=F("version") + 1)
     match.refresh_from_db()
@@ -86,7 +86,7 @@ def invalidate_unplayed(edition, actor):
     for match in edition.matches.filter(auto_assigned=True):
         if not match.home_id and not match.away_id:
             continue
-        if match.revisions.exists():
+        if match.is_live or match.revisions.exists():
             conflict = True
             continue
         Match.objects.filter(pk=match.pk).update(home=None, away=None, version=F("version") + 1)

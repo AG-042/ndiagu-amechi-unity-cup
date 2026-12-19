@@ -15,6 +15,50 @@ jobs:
       - run: python -m pip install -r backend/requirements.txt
       - run: python backend/manage.py makemigrations --check --dry-run
       - run: python backend/manage.py test tournament
+  postgres-live-score:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: nauc_test
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: nauc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nauc_test -d nauc_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://nauc_test:local_ci_only@127.0.0.1:5432/nauc_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r backend/requirements.txt
+      - name: Rehearse live scoring migration over an existing official result
+        run: |
+          prior="$(mktemp -d)"
+          git archive 13da07b830193558e47f17a29083e2ae144bde11 backend | tar -x -C "$prior"
+          python "$prior/backend/manage.py" migrate --noinput
+          python "$prior/backend/manage.py" loaddata demo
+          python "$prior/backend/manage.py" import_legacy_results
+          python "$prior/backend/manage.py" shell -c 'from tournament.models import Match; m = Match.objects.get(pk=1); assert (m.home_score, m.away_score) == (2, 0) and m.approved_revision_id is not None'
+          PYTHONPATH=backend DJANGO_SETTINGS_MODULE=config.settings python backend/scripts/rehearse_live_score_sql.py "$prior" "$RUNNER_TEMP/nauc-live-score-guarded.sql"
+          python backend/manage.py migrate tournament 0011_match_live_scores --noinput
+          python "$prior/backend/manage.py" shell -c 'from tournament.models import Match; old = Match.objects.get(pk=1); Match.objects.create(edition=old.edition, home_label="Rolling deploy fixture", published=True)'
+          python backend/manage.py shell -c 'from tournament.models import Match; m = Match.objects.get(pk=1); assert (m.home_score, m.away_score, m.live_score, m.live_version) == (2, 0, None, 0) and m.approved_revision_id is not None; legacy = Match.objects.get(home_label="Rolling deploy fixture"); assert (legacy.live_score, legacy.live_version) == (None, 0)'
+      - name: Save the verified guarded migration SQL
+        uses: actions/upload-artifact@v4
+        with:
+          name: nauc-live-score-guarded-sql
+          path: ${{ runner.temp }}/nauc-live-score-guarded.sql
+      - run: python backend/manage.py test tournament
   frontend:
     runs-on: ubuntu-latest
     defaults:

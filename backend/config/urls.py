@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/v1/staff/dashboard/", control.DashboardView.as_view()),
     path("api/v1/staff/revisions/", control.RevisionsView.as_view()),
     path("api/v1/staff/revisions/<int:pk>/<str:action>/", control.RevisionActionView.as_view()),
+    path("api/v1/staff/matches/<int:pk>/live/", control.LiveScoreView.as_view()),
     path("api/v1/staff/<str:resource>/", control.ResourcesView.as_view()),
     path("api/v1/staff/<str:resource>/<int:pk>/", control.ResourcesView.as_view()),
     path("api/v1/editions/", views.editions),

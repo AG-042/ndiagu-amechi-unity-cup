@@ -23,6 +23,22 @@ python backend/manage.py create_organizer
 
 Create and publish the official edition in Django admin with a separate admin account if no official edition exists yet. Only load the demo fixtures into an isolated demo database and label it as fictional. Never run `loaddata demo` against the production database.
 
+### Live scoring rollout
+
+Migration `tournament.0011_match_live_scores` adds nullable in-progress scores, a separate version, and a consistency check. The database retains the live-version default so the previous API can still insert fixtures between migration and deployment. It does not rewrite or backfill official results. Rehearse from a pre-migration snapshot in an isolated PostgreSQL database first. Keep that environment separate from production.
+
+Before merging/deploying API code that reads the new fields, take a current backup and use an authorized terminal with the direct TLS connection to the intended production database. Check the migration plan and run the migration in a quiet window, without showing or committing credentials:
+
+```sh
+python backend/manage.py migrate tournament 0011_match_live_scores --plan
+python backend/manage.py migrate tournament 0011_match_live_scores --noinput
+python backend/manage.py showmigrations tournament
+```
+
+Then deploy the API and confirm the public tournament endpoint serves the existing fixtures/results with the new live fields; verify the signed-in Publisher sees `can_publish_live`. Do not start a real match or create a fake result just to verify production. The frontend must only show live controls when that capability is present.
+
+Code predating live scoring can still read the expanded schema. Do not reverse the migration as part of a routine code rollback. If live scoring is already active for a fixture, retain the current backend until the official result has cleared the live score, or have an authorized operator clear the in-progress score and increment its version and the edition revision before reverting the API. Otherwise, the check constraint can reject an older backend's attempt to finalize a match without clearing its live state.
+
 ## 2. Next.js
 
 Set `DJANGO_API_ORIGIN` on the frontend project to the HTTPS production origin of the backend (no `/api` suffix). Enable deployment protection for previews as appropriate, but the API origin the public website connects to must be reachable by the frontend. The website proxies the browser's API requests through its own origin, so CSRF and session cookies do not need cross-origin browser settings.

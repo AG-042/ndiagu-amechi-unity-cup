@@ -82,9 +82,29 @@ class Match(models.Model):
     auto_assigned = models.BooleanField(default=False)
     bracket_slot = models.CharField(max_length=8, blank=True, default="", choices=[("semi1", "Semifinal 1"), ("semi2", "Semifinal 2"), ("final", "Final")])
     version = models.PositiveIntegerField(default=1)
+    live_home_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
+    live_away_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
+    live_version = models.PositiveIntegerField(db_default=0, default=0, editable=False)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["edition", "bracket_slot"], condition=~models.Q(bracket_slot=""), name="one_match_per_bracket_slot")]
+        constraints = [
+            models.UniqueConstraint(fields=["edition", "bracket_slot"], condition=~models.Q(bracket_slot=""), name="one_match_per_bracket_slot"),
+            models.CheckConstraint(
+                condition=models.Q(live_home_score__isnull=True, live_away_score__isnull=True)
+                | models.Q(live_home_score__isnull=False, live_away_score__isnull=False, published=True,
+                           status="scheduled", home__isnull=False, away__isnull=False,
+                           approved_revision__isnull=True, home_score__isnull=True, away_score__isnull=True),
+                name="live_score_requires_open_fixture",
+            ),
+        ]
+
+    @property
+    def is_live(self):
+        return self.live_home_score is not None and self.live_away_score is not None
+
+    @property
+    def live_score(self):
+        return [self.live_home_score, self.live_away_score] if self.is_live else None
 
     def clean(self):
         if self.bracket_slot and ((self.bracket_slot.startswith("semi") and self.stage != self.Stage.SEMI) or (self.bracket_slot == "final" and self.stage != self.Stage.FINAL)):
