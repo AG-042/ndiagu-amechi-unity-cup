@@ -84,7 +84,7 @@ class Match(models.Model):
     version = models.PositiveIntegerField(default=1)
     live_home_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     live_away_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
-    live_version = models.PositiveIntegerField(default=0, editable=False)
+    live_version = models.PositiveIntegerField(db_default=0, default=0, editable=False)
 
     class Meta:
         constraints = [

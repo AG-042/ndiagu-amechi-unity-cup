@@ -25,7 +25,7 @@ Create and publish the official edition in Django admin with a separate admin ac
 
 ### Live scoring rollout
 
-Migration `tournament.0011_match_live_scores` adds nullable in-progress scores, a separate version, and a consistency check. It does not rewrite or backfill official results. Rehearse from a pre-migration snapshot in an isolated PostgreSQL database first. Keep that environment separate from production.
+Migration `tournament.0011_match_live_scores` adds nullable in-progress scores, a separate version, and a consistency check. The database retains the live-version default so the previous API can still insert fixtures between migration and deployment. It does not rewrite or backfill official results. Rehearse from a pre-migration snapshot in an isolated PostgreSQL database first. Keep that environment separate from production.
 
 Before merging/deploying API code that reads the new fields, take a current backup and use an authorized terminal with the direct TLS connection to the intended production database. Check the migration plan and run the migration in a quiet window, without showing or committing credentials:
 

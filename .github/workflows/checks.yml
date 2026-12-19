@@ -50,7 +50,8 @@ jobs:
           python "$prior/backend/manage.py" import_legacy_results
           python "$prior/backend/manage.py" shell -c 'from tournament.models import Match; m = Match.objects.get(pk=1); assert (m.home_score, m.away_score) == (2, 0) and m.approved_revision_id is not None'
           python backend/manage.py migrate tournament 0011_match_live_scores --noinput
-          python backend/manage.py shell -c 'from tournament.models import Match; m = Match.objects.get(pk=1); assert (m.home_score, m.away_score, m.live_score, m.live_version) == (2, 0, None, 0) and m.approved_revision_id is not None'
+          python "$prior/backend/manage.py" shell -c 'from tournament.models import Match; old = Match.objects.get(pk=1); Match.objects.create(edition=old.edition, home_label="Rolling deploy fixture", published=True)'
+          python backend/manage.py shell -c 'from tournament.models import Match; m = Match.objects.get(pk=1); assert (m.home_score, m.away_score, m.live_score, m.live_version) == (2, 0, None, 0) and m.approved_revision_id is not None; legacy = Match.objects.get(home_label="Rolling deploy fixture"); assert (legacy.live_score, legacy.live_version) == (None, 0)'
       - run: python backend/manage.py test tournament
   frontend:
     runs-on: ubuntu-latest
