@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { overviewMatches, kickoffLabel, nextWatMidnight, watDayStart } from '../lib/tournament.ts';
+import { overviewMatches, kickoffLabel, nextWatMidnight, watDayStart, publicLiveScore } from '../lib/tournament.ts';
 
 const now = Date.parse('2026-12-03T12:00:00Z');
 const match = (id, kickoff, score = null) => ({ id, kickoff, score, stage: 'Group stage', home: 'Home', away: 'Away', venue: '' });
@@ -48,4 +48,20 @@ test('WAT midnight rollover handles the new year', () => {
   const after = Date.parse('2026-12-31T23:00:00Z');
   assert.equal(watDayStart(after), after);
   assert.equal(nextWatMidnight(after), Date.parse('2027-01-01T23:00:00Z'));
+});
+
+test('organizer-started live score is featured, without becoming an official result', () => {
+  const live = { ...match(8, '2026-12-20T15:00:00Z'), is_live: true, live_score: [0, 0] };
+  const official = match(9, '2026-12-20T12:00:00Z', [2, 1]);
+  const next = match(10, '2026-12-21T15:00:00Z');
+  const view = overviewMatches([next, official, live], Date.parse('2026-12-20T19:00:00Z'));
+  assert.equal(view.featured, live);
+  assert.deepEqual(publicLiveScore(live), [0, 0]);
+  assert.deepEqual(view.results, [official]);
+});
+test('official publication, postponement and cancellation suppress live scores', () => {
+  const live = { ...match(8, '2026-12-20T15:00:00Z'), is_live: true, live_score: [1, 0] };
+  assert.equal(publicLiveScore({ ...live, score: [2, 1] }), null);
+  for (const status of ['postponed', 'cancelled', 'finished']) assert.equal(publicLiveScore({ ...live, status }), null);
+  assert.equal(publicLiveScore({ ...live, live_score: [-1, 1] }), null);
 });

@@ -130,7 +130,7 @@ export function ControlWorkspace({section,initialView}: {section:string;initialV
               const visibility = resource === "news" ? row.published_at ? "Published" : "Draft" : resource === "players" ? row.published ? "Public" : "Private" : row.published ? "Published" : "Draft";
               return <div className="control-record" key={row.id}>
                 <div><strong>{name}</strong>{details && <small>{details}</small>}
-                  {resource !== "teams" && <div className="control-record-badges"><span className="control-status-pill">{visibility}</span>{resource === "matches" && <span className="control-status-pill">{String(row.status)}</span>}</div>}
+                  {resource !== "teams" && <div className="control-record-badges"><span className="control-status-pill">{visibility}</span>{resource === "matches" && <span className="control-status-pill">{row.is_live === true && !row.approved_revision ? "Live" : String(row.status)}</span>}</div>}
                 </div>
                 {user.can_manage && <button className="button" type="button" aria-label={"Edit " + name} onClick={(e) => openEditor(row, e.currentTarget)}>Edit</button>}
               </div>;

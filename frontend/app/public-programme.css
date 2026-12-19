@@ -277,3 +277,6 @@
 }
 .public-site .bracket-match .team-crest { width: 24px; height: 27px; }
 .public-site .leader-list .leader-team-link { display: inline-block; }
+
+.public-site .status-live { color: #9b2e1e; font-weight: 760; }
+.public-site .featured-label.status-live { background: #fde9d9; }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Cup, Row, TeamRosterLinks } from "../lib/tournament";
-import { cupName, getTeamRosterLinks, kickoffLabel, overviewMatches, teamRosterHref } from "../lib/tournament";
+import { cupName, getTeamRosterLinks, kickoffLabel, overviewMatches, publicLiveScore, teamRosterHref } from "../lib/tournament";
 import { RefreshControl } from "./refresh-control";
 import { Icon, type IconName } from "./icon";
 import { FeaturedMatch, MatchRow, TeamIdentity } from "./match-ui";
@@ -57,6 +57,7 @@ export function DataFooter({ data, now }: { data: Cup; now: number }) {
 export function Overview({ data, now }: { data: Cup; now: number }) {
   const { fixtures, results, featured } = overviewMatches(data.matches, now);
   const teamLinks = getTeamRosterLinks(data);
+  const upcoming = fixtures.filter((m) => publicLiveScore(m) === null);
   const base = `/editions/${encodeURIComponent(data.slug)}`;
   return <>
     <MatchdayRollover renderedAt={now}/>
@@ -80,7 +81,7 @@ export function Overview({ data, now }: { data: Cup; now: number }) {
           <div className="surface">{results.slice(0, 2).map((m) => <MatchRow key={m.id} match={m} teamLinks={teamLinks}/>)}{!results.length && <EmptyState>Results will appear after matches are played.</EmptyState>}</div>
         </section>
         <section className="section-block programme-upcoming"><SectionHeading title="Coming up" icon="calendar"><Link className="text-link" href={base + "/matches?view=fixtures"}>All fixtures</Link></SectionHeading>
-          <div className="surface">{fixtures.slice(0, 3).map((m) => <MatchRow key={m.id} match={m} teamLinks={teamLinks}/>)}{!fixtures.length && <EmptyState>No fixtures published yet.</EmptyState>}</div>
+          <div className="surface">{upcoming.slice(0, 3).map((m) => <MatchRow key={m.id} match={m} teamLinks={teamLinks}/>)}{!upcoming.length && <EmptyState>No other fixtures published yet.</EmptyState>}</div>
         </section>
       </div>
 

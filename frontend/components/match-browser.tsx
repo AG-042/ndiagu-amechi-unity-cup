@@ -15,7 +15,7 @@ export function MatchBrowser({ matches, filters, teams, teamLinks, basePath }: {
     return `${basePath}${query.size ? `?${query.toString()}` : ""}`;
   };
   return <div className="surface match-browser">
-    <nav className="match-tabs" aria-label="Match view">{[["all", "All matches"], ["fixtures", "Upcoming"], ["results", "Results"]].map(([value, label]) => <Link key={value} href={href(value)} aria-current={view === value ? "page" : undefined}>{label}</Link>)}</nav>
+    <nav className="match-tabs" aria-label="Match view">{[["all", "All matches"], ["fixtures", "Live & upcoming"], ["results", "Results"]].map(([value, label]) => <Link key={value} href={href(value)} aria-current={view === value ? "page" : undefined}>{label}</Link>)}</nav>
     <form className="match-filters" action={basePath}>
       {view !== "all" && <input type="hidden" name="view" value={view}/>}
       <label><span className="sr-only">Team</span><select name="team" key={filters.team ?? ""} defaultValue={filters.team ?? ""}><option value="">All teams</option>{teams.map((team) => <option key={team}>{team}</option>)}</select><Icon name="down"/></label>

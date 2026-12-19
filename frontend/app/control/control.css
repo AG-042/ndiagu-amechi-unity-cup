@@ -199,3 +199,11 @@
   .control-review-actions > .button { flex:1 1 auto; }
   .control-login { padding:16px; }
 }
+
+.control-live-panel { margin-bottom: 16px; }
+.control-live-panel .control-live-pill { color: #9b2e1e; background: #fde9d9; }
+.control-live-start { display: grid; gap: 10px; max-width: 580px; }
+.control-live-form fieldset { border: 0; min-inline-size: 0; padding: 0; margin: 10px 0; }
+.control-live-form legend { padding: 0; font-weight: 700; }
+.control-live-form .control-action-row { margin-top: 10px; }
+.control-live-panel :is(button,select,input) { min-height: 44px; }
