@@ -52,12 +52,21 @@ jobs:
           PYTHONPATH=backend DJANGO_SETTINGS_MODULE=config.settings python backend/scripts/rehearse_live_score_sql.py "$prior" "$RUNNER_TEMP/nauc-live-score-guarded.sql"
           python backend/manage.py migrate tournament 0011_match_live_scores --noinput
           python "$prior/backend/manage.py" shell -c 'from tournament.models import Match; old = Match.objects.get(pk=1); Match.objects.create(edition=old.edition, home_label="Rolling deploy fixture", published=True)'
-          python backend/manage.py shell -c 'from tournament.models import Match; m = Match.objects.get(pk=1); assert (m.home_score, m.away_score, m.live_score, m.live_version) == (2, 0, None, 0) and m.approved_revision_id is not None; legacy = Match.objects.get(home_label="Rolling deploy fixture"); assert (legacy.live_score, legacy.live_version) == (None, 0)'
+          prior_live="$(mktemp -d)"
+          git archive 912308f3d9ddb1bde9c6b8563753e21defe1ceb8 backend | tar -x -C "$prior_live"
+          python "$prior_live/backend/manage.py" shell -c 'from tournament.models import Match; m = Match.objects.get(pk=1); assert (m.home_score, m.away_score, m.live_score, m.live_version) == (2, 0, None, 0) and m.approved_revision_id is not None; legacy = Match.objects.get(home_label="Rolling deploy fixture"); assert (legacy.live_score, legacy.live_version) == (None, 0)'
+          PYTHONPATH=backend DJANGO_SETTINGS_MODULE=config.settings python backend/scripts/rehearse_live_details_sql.py "$prior_live" "$RUNNER_TEMP/nauc-live-details-guarded.sql"
+          python backend/manage.py migrate tournament 0012_match_live_details --noinput
       - name: Save the verified guarded migration SQL
         uses: actions/upload-artifact@v4
         with:
           name: nauc-live-score-guarded-sql
           path: ${{ runner.temp }}/nauc-live-score-guarded.sql
+      - name: Save the verified guarded player-credit migration SQL
+        uses: actions/upload-artifact@v4
+        with:
+          name: nauc-live-details-guarded-sql
+          path: ${{ runner.temp }}/nauc-live-details-guarded.sql
       - run: python backend/manage.py test tournament
   frontend:
     runs-on: ubuntu-latest
