@@ -280,3 +280,18 @@
 
 .public-site .status-live { color: #9b2e1e; font-weight: 760; }
 .public-site .featured-label.status-live { background: #fde9d9; }
+
+.public-site .match-contributors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 7px;
+  margin-top: 7px;
+  font-size: .78rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.public-site .featured-match .match-contributors { padding: 8px 12px; margin: 0; }
+.public-site .match-contributors-team:nth-child(2) { text-align: right; }
+.public-site .match-contributors-team p + p { margin-top: 3px; }
