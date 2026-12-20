@@ -1,3 +1,5 @@
+import unicodedata
+
 from django.contrib.auth import authenticate, login, logout
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied, ValidationError as DjangoValidationError
 from django.db import transaction
@@ -112,9 +114,11 @@ class MatchSerializer(serializers.ModelSerializer):
     away_name = serializers.CharField(source="away.name", read_only=True, default="")
     is_live = serializers.BooleanField(read_only=True)
     live_score = serializers.ListField(child=serializers.IntegerField(), read_only=True, allow_null=True)
+    live_scorers = serializers.ReadOnlyField()
+    live_assists = serializers.ReadOnlyField()
     class Meta:
         model = Match
-        fields = ("id", "edition", "stage", "home", "away", "home_name", "away_name", "home_label", "away_label", "kickoff", "published", "status", "approved_revision", "version", "home_score", "away_score", "is_live", "live_score", "live_version")
+        fields = ("id", "edition", "stage", "home", "away", "home_name", "away_name", "home_label", "away_label", "kickoff", "published", "status", "approved_revision", "version", "home_score", "away_score", "is_live", "live_score", "live_version", "live_scorers", "live_assists")
         read_only_fields = ("approved_revision", "version", "home_score", "away_score", "live_version")
 
 
@@ -170,7 +174,7 @@ class ResourcesView(ControlView):
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
         if model == Match:
-            if any(key in request.data for key in ("home_score", "away_score", "approved_revision", "live_score", "is_live", "live_version", "live_home_score", "live_away_score")):
+            if any(key in request.data for key in ("home_score", "away_score", "approved_revision", "live_score", "is_live", "live_version", "live_home_score", "live_away_score", "live_details", "live_scorers", "live_assists")):
                 raise ValidationError("Enter scores through Results & review or Live scoring.")
             if any(key in values and (not obj or values[key] != getattr(obj, key)) for key in ("home", "away")):
                 values["auto_assigned"] = False
@@ -184,7 +188,7 @@ class ResourcesView(ControlView):
                 if any(key in values and values[key] != getattr(obj, key) for key in ("home", "away", "edition", "stage")):
                     raise ValidationError("Participants and stage are locked while a match is live.")
                 if values.get("status", obj.status) != "scheduled" or not values.get("published", obj.published):
-                    values.update(live_home_score=None, live_away_score=None, live_version=obj.live_version + 1)
+                    values.update(live_home_score=None, live_away_score=None, live_details={}, live_version=obj.live_version + 1)
             if obj and obj.revisions.exists() and any(key in values and values[key] != getattr(obj, key) for key in ("home", "away", "edition", "stage")):
                 raise ValidationError("Participants and stage are locked once result revisions exist.")
         if model == Team and obj and "edition" in values and values["edition"].pk != obj.edition_id and (obj.players.exists() or Match.objects.filter(Q(home=obj) | Q(away=obj)).exists()):
@@ -202,7 +206,7 @@ class ResourcesView(ControlView):
         candidate.full_clean()
         if model == Edition and obj and not candidate.published:
             candidate.matches.filter(live_home_score__isnull=False).update(
-                live_home_score=None, live_away_score=None, live_version=F("live_version") + 1,
+                live_home_score=None, live_away_score=None, live_details={}, live_version=F("live_version") + 1,
             )
         if model == Match and obj:
             update_values = {field.attname: getattr(candidate, field.attname) for field in model._meta.concrete_fields if field.name not in ("id", "version", "approved_revision", "home_score", "away_score")}
@@ -229,19 +233,41 @@ class ResourcesView(ControlView):
         return self.write(request, resource, pk)
 
 
+class LivePlayerName(serializers.CharField):
+    def to_internal_value(self, data):
+        if not isinstance(data, str) or any(unicodedata.category(c) in ("Cc", "Cf", "Cs") for c in data):
+            raise ValidationError("Enter a player name without control characters.")
+        return super().to_internal_value(unicodedata.normalize("NFC", " ".join(data.split())))
+
+
+class LiveCreditInput(serializers.Serializer):
+    side = serializers.ChoiceField(choices=("home", "away"))
+    name = LivePlayerName(max_length=100)
+
+
+class LiveScorerInput(LiveCreditInput):
+    goals = serializers.IntegerField(min_value=1, max_value=32767)
+
+
+class LiveAssistInput(LiveCreditInput):
+    assists = serializers.IntegerField(min_value=1, max_value=32767)
+
+
 class LiveScoreInputSerializer(serializers.Serializer):
     action = serializers.ChoiceField(choices=("start", "score"))
     match_version = serializers.IntegerField(min_value=1)
     live_version = serializers.IntegerField(min_value=0)
     home_score = serializers.IntegerField(min_value=0, max_value=32767, required=False)
     away_score = serializers.IntegerField(min_value=0, max_value=32767, required=False)
+    live_scorers = LiveScorerInput(many=True, required=False, max_length=100)
+    live_assists = LiveAssistInput(many=True, required=False, max_length=100)
 
     def validate(self, attrs):
         scores = ("home_score" in attrs, "away_score" in attrs)
         if attrs["action"] == "score" and not all(scores):
             raise ValidationError("Enter both scores.")
-        if attrs["action"] == "start" and any(scores):
-            raise ValidationError("A live match starts at 0–0. Enter subsequent scores separately.")
+        if attrs["action"] == "start" and (any(scores) or "live_scorers" in attrs or "live_assists" in attrs):
+            raise ValidationError("A live match starts at 0–0. Enter scores and player credits separately.")
         return attrs
 
 

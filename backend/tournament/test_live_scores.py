@@ -161,3 +161,82 @@ class LiveScoreTests(TestCase):
         self.assertEqual(final.status_code, 201, final.data)
         match = self.public()["matches"][0]
         self.assertEqual((match["score"], match["live_score"], match["is_live"]), ([0, 0], None, False))
+
+    def test_live_credits_publish_without_official_statistics(self):
+        self.assertEqual(self.live().status_code, 200)
+        before = self.public()
+        scorers = [{"side": "home", "name": "  Test   Scorer  ", "goals": 2}]
+        assists = [{"side": "home", "name": "Test Assistant", "assists": 1}]
+        score = self.live("score", 1, home_score=2, away_score=0, live_scorers=scorers, live_assists=assists)
+        self.assertEqual(score.status_code, 200, score.data)
+        public = self.public()
+        row = public["matches"][0]
+        self.assertEqual(row["live_scorers"], [{"side": "home", "name": "Test Scorer", "goals": 2}])
+        self.assertEqual(row["live_assists"], assists)
+        self.assertEqual(row["statistics"], [])
+        self.assertEqual(public["leaders"], before["leaders"])
+        self.assertEqual(public["standings"], before["standings"])
+        self.assertEqual(public["data_revision"], before["data_revision"] + 1)
+        match = self.staff.get(f"/api/v1/staff/matches/{self.match.pk}/").json()
+        self.assertEqual(match["live_scorers"], row["live_scorers"])
+        self.assertEqual(match["live_assists"], assists)
+
+    def test_omission_preserves_explicit_empty_clears_and_valid_details_bump_revision(self):
+        self.live()
+        s = [{"side": "home", "name": "Test Scorer", "goals": 1}]
+        a = [{"side": "home", "name": "Test Assistant", "assists": 1}]
+        score = self.live("score", 1, home_score=1, away_score=0, live_scorers=s, live_assists=a)
+        self.assertEqual(score.status_code, 200, score.data)
+        score = self.live("score", 2, home_score=2, away_score=0)
+        self.assertEqual((score.data["live_scorers"], score.data["live_assists"]), (s, a))
+        revision = self.public()["data_revision"]
+        score = self.live("score", 3, home_score=2, away_score=0, live_assists=[])
+        self.assertEqual(score.status_code, 200, score.data)
+        self.assertEqual((score.data["live_scorers"], score.data["live_assists"]), (s, []))
+        self.assertEqual(self.public()["data_revision"], revision + 1)
+        duplicate = self.live("score", 4, home_score=2, away_score=0)
+        self.assertEqual(duplicate.data["live_version"], 4)
+        self.assertEqual(self.public()["data_revision"], revision + 1)
+
+    def test_live_credit_validation_is_per_side_and_rejects_ambiguous_names(self):
+        self.live()
+        for bad in (
+            {"live_scorers": [{"side": "home", "name": "Test", "goals": 2}]},
+            {"live_assists": [{"side": "away", "name": "Test", "assists": 1}]},
+            {"live_scorers": [{"side": "home", "name": "É", "goals": 1},
+                             {"side": "home", "name": "e\u0301", "goals": 1}]},
+            {"live_assists": [{"side": "home", "name": "Player\nBreak", "assists": 1}]},
+            {"live_scorers": [{"side": "home", "name": 123, "goals": 1}]},
+            {"live_scorers": [{"side": "home", "name": " ", "goals": 1}]},
+            {"live_assists": [{"side": "third", "name": "Test", "assists": 1}]},
+            {"live_assists": [{"side": "home", "name": "a" * 101, "assists": 1}]},
+        ):
+            hit = self.live("score", 1, home_score=1, away_score=0, **bad)
+            self.assertEqual(hit.status_code, 400, hit.data)
+        okay = self.live("score", 1, home_score=1, away_score=1,
+            live_scorers=[{"side": "home", "name": "X" * 100, "goals": 1},
+                          {"side": "away", "name": "X" * 100, "goals": 1}])
+        self.assertEqual(okay.status_code, 200, okay.data)
+        stale_metadata_on_score_drop = self.live("score", 2, home_score=0, away_score=1)
+        self.assertEqual(stale_metadata_on_score_drop.status_code, 400, stale_metadata_on_score_drop.data)
+        replacement = self.live("score", 2, home_score=0, away_score=1, live_scorers=[])
+        self.assertEqual(replacement.status_code, 200, replacement.data)
+
+    def test_final_and_new_session_do_not_reuse_live_stat_data(self):
+        self.live()
+        self.live("score", 1, home_score=1, away_score=0,
+                  live_scorers=[{"side": "home", "name": "Test Scorer", "goals": 1}])
+        # Emulate an earlier backend changing the score version without metadata.
+        Match.objects.filter(pk=self.match.pk).update(live_version=3, live_home_score=2)
+        self.assertEqual(self.public()["matches"][0]["live_scorers"], [])
+        self.live("score", 3, home_score=2, away_score=0,
+                  live_scorers=[{"side": "home", "name": "Test Scorer", "goals": 2}])
+        final = self.staff.post("/api/v1/staff/revisions/", {
+            "match": self.match.pk, "match_version": 1, "home_score": 2, "away_score": 0, "publish": True,
+        }, format="json")
+        self.assertEqual(final.status_code, 201, final.data)
+        self.match.refresh_from_db()
+        self.assertEqual(self.match.live_details, {})
+        row = self.public()["matches"][0]
+        self.assertEqual((row["score"], row["live_scorers"], row["live_assists"]), ([2, 0], [], []))
+        self.assertEqual(row["statistics"], [])

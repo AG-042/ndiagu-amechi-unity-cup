@@ -62,7 +62,7 @@ def decide_revision(user, revision_id, approve, note=""):
         changed = Match.objects.filter(pk=match.pk, version=revision.match_version,
                                        approved_revision_id=revision.base_revision_id).update(
             approved_revision=revision, status="finished", published=True, version=F("version") + 1,
-            live_home_score=None, live_away_score=None, live_version=F("live_version") + 1,
+            live_home_score=None, live_away_score=None, live_details={}, live_version=F("live_version") + 1,
             home_score=revision.home_score + (revision.extra_home or 0),
             away_score=revision.away_score + (revision.extra_away or 0))
         if not changed:

@@ -85,6 +85,7 @@ class Match(models.Model):
     live_home_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     live_away_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     live_version = models.PositiveIntegerField(db_default=0, default=0, editable=False)
+    live_details = models.JSONField(db_default={}, default=dict, editable=False)
 
     class Meta:
         constraints = [
@@ -105,6 +106,21 @@ class Match(models.Model):
     @property
     def live_score(self):
         return [self.live_home_score, self.live_away_score] if self.is_live else None
+
+    def _live_detail(self, key):
+        # An earlier backend can still write scores during rollback. Never revive
+        # metadata from a previous score or live session.
+        if self.is_live and isinstance(self.live_details, dict) and self.live_details.get("version") == self.live_version:
+            return self.live_details.get(key, [])
+        return []
+
+    @property
+    def live_scorers(self):
+        return self._live_detail("scorers")
+
+    @property
+    def live_assists(self):
+        return self._live_detail("assists")
 
     def clean(self):
         if self.bracket_slot and ((self.bracket_slot.startswith("semi") and self.stage != self.Stage.SEMI) or (self.bracket_slot == "final" and self.stage != self.Stage.FINAL)):

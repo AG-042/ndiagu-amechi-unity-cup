@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -13,8 +14,23 @@ class LiveConflict(Exception):
     pass
 
 
+def _validate_credits(rows, count_field, home_score, away_score):
+    seen = set()
+    totals = {"home": 0, "away": 0}
+    field = "live_scorers" if count_field == "goals" else "live_assists"
+    for row in rows:
+        key = (row["side"], row["name"].casefold())
+        if key in seen:
+            raise ValidationError({field: "List each player only once per side."})
+        seen.add(key)
+        totals[row["side"]] += row[count_field]
+    if totals["home"] > home_score or totals["away"] > away_score:
+        raise ValidationError({field: "Player totals cannot exceed their side’s score."})
+
+
 @transaction.atomic
-def update_live_score(user, match_id, action, match_version, live_version, home_score=None, away_score=None):
+def update_live_score(user, match_id, action, match_version, live_version, home_score=None, away_score=None,
+                      live_scorers=None, live_assists=None):
     for permission in LIVE_PERMISSIONS:
         require(user, permission)
 
@@ -36,13 +52,22 @@ def update_live_score(user, match_id, action, match_version, live_version, home_
     elif action != "score" or not match.is_live:
         raise LiveConflict("Start the match before updating its live score.")
 
-    if match.live_score == [home_score, away_score]:
+    scorers = [] if action == "start" else match.live_scorers if live_scorers is None else live_scorers
+    assists = [] if action == "start" else match.live_assists if live_assists is None else live_assists
+    _validate_credits(scorers, "goals", home_score, away_score)
+    _validate_credits(assists, "assists", home_score, away_score)
+    if match.live_score == [home_score, away_score] and scorers == match.live_scorers and assists == match.live_assists:
         return match
+
+    # The generation guard also hides stale detail after a score-only writer
+    # from the previous release increases the version during rollback.
+    details = {"version": match.live_version + 1, "scorers": scorers, "assists": assists} if scorers or assists else {}
 
     Match.objects.filter(pk=match.pk).update(
         live_home_score=home_score,
         live_away_score=away_score,
         live_version=F("live_version") + 1,
+        live_details=details,
     )
     audit(user, "match started" if action == "start" else "live score updated", match, f"{home_score}–{away_score}")
     Edition.objects.filter(pk=edition.pk).update(data_revision=F("data_revision") + 1, updated_at=timezone.now())
