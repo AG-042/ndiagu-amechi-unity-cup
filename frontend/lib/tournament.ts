@@ -1,4 +1,5 @@
-export type Match = { id: number; stage: string; kickoff: string | null; home: string; away: string; venue: string; score: [number, number] | null; is_live?: boolean; live_score?: [number, number] | null; status?: string; home_id?: number | null; away_id?: number | null; shootout_score?: [number,number] | null; statistics?: {player:number;name:string;team_id:number;goals:number;assists:number;clean_sheet:boolean}[] };
+import type { LiveContributions } from "./live-contributions";
+export type Match = LiveContributions & { id: number; stage: string; kickoff: string | null; home: string; away: string; venue: string; score: [number, number] | null; is_live?: boolean; live_score?: [number, number] | null; status?: string; home_id?: number | null; away_id?: number | null; shootout_score?: [number,number] | null; statistics?: {player:number;name:string;team_id:number;goals:number;assists:number;clean_sheet:boolean}[] };
 export type Row = { id?: number; team: string; played: number; won: number; drawn: number; lost: number; gd: number; points: number };
 export type Metric = "goals" | "assists" | "clean_sheets";
 export type Leader = { id: number; name: string; team: string; total: number };
