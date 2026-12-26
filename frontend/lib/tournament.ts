@@ -62,3 +62,18 @@ export function teamRosterHref(links: TeamRosterLinks, name: string, id?: number
   if (id !== undefined) return links.byId[id];
   return Object.hasOwn(links.byName, name) ? links.byName[name] : undefined;
 }
+
+/** The overview switches only once all six group results are official. */
+export function groupStageComplete(matches: Match[]) {
+  const groups = matches.filter((match) => match.stage === "Group stage" && match.status !== "cancelled");
+  return groups.length === 6 && groups.every((match) => match.score !== null && (!match.status || match.status === "finished"));
+}
+
+/** An in-progress lead never determines a knockout winner. */
+export function knockoutWinnerIndex(match: Match): 0 | 1 | null {
+  if (match.score === null || (match.status && match.status !== "finished")) return null;
+  const [home, away] = match.score;
+  if (home !== away) return home > away ? 0 : 1;
+  const penalties = match.shootout_score;
+  return penalties && penalties[0] !== penalties[1] ? (penalties[0] > penalties[1] ? 0 : 1) : null;
+}
