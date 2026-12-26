@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { Cup, Row, TeamRosterLinks } from "../lib/tournament";
-import { cupName, getTeamRosterLinks, kickoffLabel, overviewMatches, publicLiveScore, teamRosterHref } from "../lib/tournament";
+import type { Cup, Match, Row, TeamRosterLinks } from "../lib/tournament";
+import { cupName, getTeamRosterLinks, groupStageComplete, kickoffLabel, knockoutWinnerIndex, overviewMatches, publicLiveScore, teamRosterHref } from "../lib/tournament";
 import { RefreshControl } from "./refresh-control";
 import { Icon, type IconName } from "./icon";
 import { FeaturedMatch, MatchRow, TeamIdentity } from "./match-ui";
@@ -35,17 +35,50 @@ export function StandingsTable({ group, rows, teamLinks, full = false }: { group
     <tbody>{rows.map((row) => <tr key={row.team}><th scope="row"><TeamIdentity name={row.team} href={teamRosterHref(teamLinks, row.team, row.id)}/></th><td>{row.played}</td>{full && <><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td></>}<td>{row.gd > 0 ? `+${row.gd}` : row.gd}</td><td><strong className="points">{row.points}</strong></td></tr>)}</tbody>
   </table>{!rows.length && <EmptyState>No teams published yet.</EmptyState>}</div>;
 }
-function BracketTeam({ name, href }: { name: string; href?: string }) {
-  return href ? <TeamIdentity name={name} href={href}/> : <span>{name}</span>;
+function BracketMatch({ match, label, teamLinks }: { match?: Match; label: string; teamLinks: TeamRosterLinks }) {
+  const score = match ? match.score ?? publicLiveScore(match) : null;
+  const winner = match ? knockoutWinnerIndex(match) : null;
+  const live = match ? publicLiveScore(match) !== null : false;
+  const status = match?.score ? "Full time" : live ? "Live" : match?.status === "cancelled" ? "Cancelled" : match?.status === "postponed" ? "Postponed" : match?.home_id && match?.away_id ? "Scheduled" : "Awaiting teams";
+  const teams = match ? [{ name: match.home, id: match.home_id }, { name: match.away, id: match.away_id }] : [
+    { name: "To be confirmed", id: null }, { name: "To be confirmed", id: null },
+  ];
+  return <article className="road-match" data-live={live || undefined} aria-label={label}>
+    <div className="road-match-head"><h3>{label}</h3><span className={live ? "status-live" : ""}>{status}</span></div>
+    <div className="road-match-teams">{teams.map(({ name, id }, index) => <div key={index} className="road-team" data-winner={index === winner || undefined}>
+      {id === null ? <span className="road-placeholder"><Icon name="shield"/><span>{name}</span></span> : <TeamIdentity name={name} href={teamRosterHref(teamLinks, name, id)}/>}
+      <span className="road-score">{score?.[index] ?? "–"}{index === winner && <span className="road-winner-mark"><Icon name="check"/><span className="road-sr-only">Winner</span></span>}</span>
+    </div>)}</div>
+    {match?.shootout_score && <p className="road-penalties">Penalties: {match.shootout_score.join(" – ")}</p>}
+    <p className="road-match-date"><Icon name="clock"/>{kickoffLabel(match?.kickoff ?? null)}</p>
+  </article>;
 }
-export function KnockoutBracket({ data, teamLinks }: { data: Cup; teamLinks: TeamRosterLinks }) {
-  return <section className="section-block" id="bracket">
-    <SectionHeading title="Road to the final" icon="trophy"><span className="badge badge-muted">{data.qualification_rules_confirmed ? "A1 vs B2 · B1 vs A2" : "Pairings pending"}</span></SectionHeading>
+
+export function KnockoutBracket({ data, teamLinks, showGroupLink = false }: { data: Cup; teamLinks: TeamRosterLinks; showGroupLink?: boolean }) {
+  const semifinals = data.matches.filter((m) => m.stage === "Semifinal").sort((a, b) => (a.kickoff ?? "").localeCompare(b.kickoff ?? "") || a.id - b.id);
+  const final = data.matches.find((m) => m.stage === "Final");
+  const winner = final ? knockoutWinnerIndex(final) : null;
+  const champion = winner !== null && final ? (winner === 0 ? { name: final.home, id: final.home_id } : { name: final.away, id: final.away_id }) : null;
+  const base = `/editions/${encodeURIComponent(data.slug)}`;
+  return <section className="section-block programme-road" id="bracket">
+    <SectionHeading title="Road to the final" icon="trophy">{showGroupLink ? <Link className="text-link" href={base + "/standings"}>Group stage table <Icon name="chevron"/></Link> : <span className="badge badge-muted">Knockout stage</span>}</SectionHeading>
     {data.qualification_status === "unresolved_tie" && <p className="section-note"><Icon name="info"/>The group stage is complete. An organizer must resolve a complete tie before qualification.</p>}
     {data.qualification_status === "manual_bracket_conflict" && <p className="section-note"><Icon name="info"/>The bracket needs organizer review after a result or fixture change.</p>}
     {data.qualification_status?.endsWith("tie_pending") && <p className="section-note"><Icon name="info"/>A knockout tie needs an organizer decision before progression.</p>}
-    <div className="bracket surface">{["Semifinal", "Final"].map((stage) => <div className={`bracket-stage ${stage === "Final" ? "final-stage" : ""}`} key={stage}><h3><Icon name={stage === "Final" ? "trophy" : "ball"}/>{stage === "Final" ? "The final" : "Semifinals"}</h3><div className="bracket-matches">{data.matches.filter((m) => m.stage === stage).map((m) => <div className="bracket-match" key={m.id}><div><BracketTeam name={m.home} href={teamRosterHref(teamLinks, m.home, m.home_id)}/><strong>{m.score?.[0] ?? "—"}</strong></div><div><BracketTeam name={m.away} href={teamRosterHref(teamLinks, m.away, m.away_id)}/><strong>{m.score?.[1] ?? "—"}</strong></div><p>{m.score ? "Full time" : "Participants to be confirmed"}</p></div>)}{!data.matches.some((m) => m.stage === stage) && <EmptyState>Fixtures to be confirmed.</EmptyState>}</div></div>)}</div>
-    <p className="section-note"><Icon name="info"/>{data.qualification_rules_confirmed ? "Group qualifiers advance automatically once the full group schedule is approved. Complete ties need an organizer decision." : "Pairings and qualification rules await organizer confirmation."}</p>
+    <div className="surface road-tree">
+      <div className="road-topline"><span><Icon name="ball"/> Semifinals</span><span>Four teams · One cup</span></div>
+      <div className="road-semis">
+        <BracketMatch match={semifinals[0]} label="Semifinal 1" teamLinks={teamLinks}/>
+        <BracketMatch match={semifinals[1]} label="Semifinal 2" teamLinks={teamLinks}/>
+      </div>
+      <div className="road-join" aria-hidden="true"/>
+      <div className="road-final">
+        <div className="road-final-label"><Icon name="trophy"/> Grand final</div>
+        <BracketMatch match={final} label="Final" teamLinks={teamLinks}/>
+      </div>
+      {champion && <div className="road-champion"><Icon name="trophy"/><div><span>Unity Cup champion</span><TeamIdentity name={champion.name} href={teamRosterHref(teamLinks, champion.name, champion.id)}/></div></div>}
+    </div>
+    <p className="section-note"><Icon name="info"/>{data.qualification_rules_confirmed ? "The bracket updates automatically when results are published. Live scores do not decide who advances." : "Pairings and qualification rules await organizer confirmation."}</p>
   </section>;
 }
 export function DemoNotice({ data }: { data: Cup }) {
@@ -85,10 +118,10 @@ export function Overview({ data, now }: { data: Cup; now: number }) {
         </section>
       </div>
 
-      <section className="section-block programme-standings"><SectionHeading title="Group standings" icon="table"><Link className="text-link" href={base + "/standings"}>Full standings</Link></SectionHeading>
+      {groupStageComplete(data.matches) ? <KnockoutBracket data={data} teamLinks={teamLinks} showGroupLink/> : <section className="section-block programme-standings"><SectionHeading title="Group standings" icon="table"><Link className="text-link" href={base + "/standings"}>Full standings</Link></SectionHeading>
         <div className="standings-stack">{(["A", "B"] as const).map((group) => <div className="surface" key={group}><StandingsTable group={group} rows={data.standings[group]} teamLinks={teamLinks}/></div>)}</div>
         <p className="section-note"><Icon name="info"/>Table updates from approved results. Complete ties never qualify alphabetically.</p>
-      </section>
+      </section>}
 
       <div className="explore-grid programme-explore">{[
         ["teams", "The teams", "Meet the clubs in each group.", "shield"],

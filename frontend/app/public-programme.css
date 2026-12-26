@@ -295,3 +295,58 @@
 .public-site .featured-match .match-contributors { padding: 8px 12px; margin: 0; }
 .public-site .match-contributors-team:nth-child(2) { text-align: right; }
 .public-site .match-contributors-team p + p { margin-top: 3px; }
+
+/* Knockout tree: two feeders converge into one final, including on small screens. */
+.public-site .programme-road .section-heading .text-link { min-width: 0; text-align: right; gap: 3px; }
+.public-site .programme-road .section-heading .text-link .icon { width: 14px; height: 14px; }
+.public-site .road-tree {
+  --road-gap: clamp(8px, 3vw, 28px);
+  --road-line: #8da186;
+  background: #eef2e6;
+  padding: clamp(10px, 3.2vw, 28px);
+}
+.road-topline { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 12px; font-size: .72rem; font-weight: 720; color: #496052; }
+.road-topline span:first-child { display: inline-flex; align-items: center; gap: 5px; text-transform: uppercase; letter-spacing: .07em; }
+.road-topline .icon { width: 14px; height: 14px; }
+.road-semis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--road-gap); max-width: 760px; margin-inline: auto; }
+.road-match { min-width: 0; border: 1px solid #c9d4c5; border-radius: 10px; overflow: hidden; background: #fffdf6; box-shadow: 0 3px 8px #162f2410; display: flex; flex-direction: column; }
+.road-match[data-live] { border-color: #b78765; }
+.road-match-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 6px; background: #dfe8d7; color: #375444; padding: 8px 10px; line-height: 1.3; }
+.road-match-head h3 { font-size: .73rem; font-weight: 800; }
+.road-match-head span { font-size: .65rem; font-weight: 700; }
+.road-match-teams { flex: 1; display: grid; grid-template-rows: 1fr 1fr; }
+.road-team { display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 4px; padding: 4px 9px; font-size: .8rem; font-weight: 730; min-height: 53px; }
+.road-team + .road-team { border-top: 1px solid #e8e9e0; }
+.road-team[data-winner] { background: #e1edc5; color: #21492e; }
+.road-team .team-identity { gap: 5px; min-width: 0; }
+.road-team .team-crest { width: 23px; height: 26px; }
+.road-placeholder { display: inline-flex; align-items: center; gap: 6px; color: #6a7869; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.road-placeholder .icon { width: 18px; height: 18px; }
+.road-score { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; font-size: .9rem; font-variant-numeric: tabular-nums; font-weight: 780; }
+.road-winner-mark { color: #3a6a28; display: inline-flex; }
+.road-winner-mark .icon { width: 13px; height: 13px; }
+.road-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.road-match-date, .road-penalties { font-size: .65rem; color: #4b6253; background: #f6f7ef; padding: 7px 8px; line-height: 1.3; }
+.road-match-date { display: flex; align-items: center; gap: 4px; border-top: 1px solid #e7e9df; margin-top: auto; }
+.road-match-date .icon { width: 12px; height: 12px; }
+.road-penalties { color: #385440; font-weight: 720; }
+.road-join { position: relative; height: 38px; max-width: 760px; margin-inline: auto; }
+.road-join::before { content: ""; position: absolute; inset-inline: calc(25% - var(--road-gap) / 4); top: 0; height: 20px; border: 2px solid var(--road-line); border-top: 0; border-radius: 0 0 9px 9px; }
+.road-join::after { content: ""; position: absolute; left: calc(50% - 1px); top: 20px; bottom: 0; border-left: 2px solid var(--road-line); }
+.road-final { max-width: 420px; margin-inline: auto; }
+.road-final-label { display: flex; align-items: center; justify-content: center; gap: 7px; background: #153d30; color: #e5f6a3; border-radius: 10px 10px 0 0; padding: 9px 12px; font-size: .79rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.road-final-label .icon { width: 18px; height: 18px; }
+.road-final .road-match { border-top: 0; border-radius: 0 0 10px 10px; }
+.road-final .road-match-head { background: #f1d89e; color: #493719; }
+.road-champion { display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px; padding: 12px; margin: 16px auto 0; max-width: 420px; color: #193e27; background: #d8fa78; }
+.road-champion > .icon { width: 30px; height: 30px; }
+.road-champion > div { display: grid; justify-items: start; min-width: 0; }
+.road-champion > div > span { font-size: .65rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 750; }
+.road-champion .team-identity { font-weight: 800; }
+@media (max-width: 400px) {
+  .road-team { font-size: .72rem; padding-inline: 5px; }
+  .road-team .team-crest { width: 18px; height: 20px; }
+  .road-match-head { padding-inline: 6px; }
+  .road-match-date { padding-inline: 5px; }
+  .road-winner-mark .icon { width: 11px; }
+}

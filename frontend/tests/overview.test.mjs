@@ -65,3 +65,20 @@ test('official publication, postponement and cancellation suppress live scores',
   for (const status of ['postponed', 'cancelled', 'finished']) assert.equal(publicLiveScore({ ...live, status }), null);
   assert.equal(publicLiveScore({ ...live, live_score: [-1, 1] }), null);
 });
+
+import { groupStageComplete, knockoutWinnerIndex } from '../lib/tournament.ts';
+
+test('home keeps standings until all six group fixtures have official results', () => {
+  const games = Array.from({length:6}, (_, i) => ({ ...match(i, null, [1,1]), status:'finished' }));
+  assert.equal(groupStageComplete(games), true);
+  assert.equal(groupStageComplete(games.slice(0,5)), false);
+  assert.equal(groupStageComplete([...games.slice(0,5), {...games[5], score:null, is_live:true, live_score:[1,1]}]), false);
+  assert.equal(groupStageComplete([...games, {...match(10,null),stage:'Semifinal'}]), true);
+});
+test('bracket winner is official only, with shootout separate from match score', () => {
+  const semi = {...match(7,null),stage:'Semifinal'};
+  assert.equal(knockoutWinnerIndex({...semi,is_live:true,live_score:[3,0]}),null);
+  assert.equal(knockoutWinnerIndex({...semi,score:[2,1],status:'finished'}),0);
+  assert.equal(knockoutWinnerIndex({...semi,score:[1,1],status:'finished'}),null);
+  assert.equal(knockoutWinnerIndex({...semi,score:[1,1],status:'finished',shootout_score:[3,4]}),1);
+});
