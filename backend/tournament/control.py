@@ -203,6 +203,8 @@ class ResourcesView(ControlView):
             candidate.published_at = timezone.now()
         if model == Edition and candidate.is_active:
             Edition.objects.exclude(pk=candidate.pk).filter(is_active=True).update(is_active=False)
+        if model == Match and candidate.stage == Match.Stage.THIRD:
+            candidate.bracket_slot = "third"
         candidate.full_clean()
         if model == Edition and obj and not candidate.published:
             candidate.matches.filter(live_home_score__isnull=False).update(

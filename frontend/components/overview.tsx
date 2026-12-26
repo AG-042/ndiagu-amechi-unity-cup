@@ -57,6 +57,7 @@ function BracketMatch({ match, label, teamLinks }: { match?: Match; label: strin
 export function KnockoutBracket({ data, teamLinks, showGroupLink = false }: { data: Cup; teamLinks: TeamRosterLinks; showGroupLink?: boolean }) {
   const semifinals = data.matches.filter((m) => m.stage === "Semifinal").sort((a, b) => (a.kickoff ?? "").localeCompare(b.kickoff ?? "") || a.id - b.id);
   const final = data.matches.find((m) => m.stage === "Final");
+  const third = data.matches.find((m) => m.stage === "Third place");
   const winner = final ? knockoutWinnerIndex(final) : null;
   const champion = winner !== null && final ? (winner === 0 ? { name: final.home, id: final.home_id } : { name: final.away, id: final.away_id }) : null;
   const base = `/editions/${encodeURIComponent(data.slug)}`;
@@ -76,6 +77,7 @@ export function KnockoutBracket({ data, teamLinks, showGroupLink = false }: { da
         <div className="road-final-label"><Icon name="trophy"/> Grand final</div>
         <BracketMatch match={final} label="Final" teamLinks={teamLinks}/>
       </div>
+      {third && <div className="road-third"><BracketMatch match={third} label="Third-place playoff" teamLinks={teamLinks}/></div>}
       {champion && <div className="road-champion"><Icon name="trophy"/><div><span>Unity Cup champion</span><TeamIdentity name={champion.name} href={teamRosterHref(teamLinks, champion.name, champion.id)}/></div></div>}
     </div>
     <p className="section-note"><Icon name="info"/>{data.qualification_rules_confirmed ? "The bracket updates automatically when results are published. Live scores do not decide who advances." : "Pairings and qualification rules await organizer confirmation."}</p>
@@ -114,7 +116,7 @@ export function Overview({ data, now }: { data: Cup; now: number }) {
           <div className="surface">{results.slice(0, 2).map((m) => <MatchRow key={m.id} match={m} teamLinks={teamLinks}/>)}{!results.length && <EmptyState>Results will appear after matches are played.</EmptyState>}</div>
         </section>
         <section className="section-block programme-upcoming"><SectionHeading title="Coming up" icon="calendar"><Link className="text-link" href={base + "/matches?view=fixtures"}>All fixtures</Link></SectionHeading>
-          <div className="surface">{upcoming.slice(0, 3).map((m) => <MatchRow key={m.id} match={m} teamLinks={teamLinks}/>)}{!upcoming.length && <EmptyState>No other fixtures published yet.</EmptyState>}</div>
+          <div className="surface">{upcoming.slice(0, 4).map((m) => <MatchRow key={m.id} match={m} teamLinks={teamLinks}/>)}{!upcoming.length && <EmptyState>No other fixtures published yet.</EmptyState>}</div>
         </section>
       </div>
 

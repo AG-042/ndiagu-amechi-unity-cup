@@ -334,6 +334,8 @@
 .road-join::before { content: ""; position: absolute; inset-inline: calc(25% - var(--road-gap) / 4); top: 0; height: 20px; border: 2px solid var(--road-line); border-top: 0; border-radius: 0 0 9px 9px; }
 .road-join::after { content: ""; position: absolute; left: calc(50% - 1px); top: 20px; bottom: 0; border-left: 2px solid var(--road-line); }
 .road-final { max-width: 420px; margin-inline: auto; }
+.road-third { max-width: 420px; margin: 16px auto 0; }
+.road-third .road-match-head { background: #e6dfd5; color: #594b3b; }
 .road-final-label { display: flex; align-items: center; justify-content: center; gap: 7px; background: #153d30; color: #e5f6a3; border-radius: 10px 10px 0 0; padding: 9px 12px; font-size: .79rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .road-final-label .icon { width: 18px; height: 18px; }
 .road-final .road-match { border-top: 0; border-radius: 0 0 10px 10px; }

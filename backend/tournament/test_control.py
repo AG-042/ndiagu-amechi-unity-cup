@@ -187,6 +187,46 @@ class ControlTests(TestCase):
         decide_revision(self.publisher,revision.pk,True)
         self.assertEqual(Edition.objects.get(pk=1).progression_status,"completed")
 
+    def test_third_place_fixture_assigns_semifinal_losers_and_preserves_standings(self):
+        client = APIClient()
+        client.force_login(self.publisher)
+        payload = dict(edition=1, stage="third", kickoff="2027-01-01T14:00:00+01:00",
+                       home_label="Loser Semifinal 1", away_label="Loser Semifinal 2", published=True)
+        response = client.post("/api/v1/staff/matches/", payload, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        third = Match.objects.get(pk=response.data["id"])
+        date = third.kickoff
+        self.assertEqual(third.bracket_slot, "third")
+        self.assertIsNone(third.home_id)
+        self.assertEqual(client.post("/api/v1/staff/matches/", payload, format="json").status_code, 400)
+        self.finish_groups()
+        tables = self.public()["standings"]
+        semis = list(Match.objects.filter(stage="semi").order_by("bracket_slot"))
+        winners, losers = [], []
+        for index, match in enumerate(semis):
+            # First semi goes to penalties, second ends in regulation.
+            revision = create_revision(self.editor, match.pk, match.version,
+                home_score=1, away_score=1 if index == 0 else 0,
+                extra_home=0 if index == 0 else None, extra_away=0 if index == 0 else None,
+                shootout_home=3 if index == 0 else None, shootout_away=4 if index == 0 else None)
+            submit_revision(self.editor, revision.pk)
+            decide_revision(self.publisher, revision.pk, True)
+            winners.append(match.away_id if index == 0 else match.home_id)
+            losers.append(match.home_id if index == 0 else match.away_id)
+            third.refresh_from_db()
+            if index == 0:
+                self.assertIsNone(third.home_id)
+        final = Match.objects.get(stage="final")
+        self.assertEqual([final.home_id, final.away_id], winners)
+        self.assertEqual([third.home_id, third.away_id], losers)
+        self.assertEqual(third.kickoff, date)
+        revision = create_revision(self.editor, third.pk, third.version, home_score=2, away_score=0)
+        submit_revision(self.editor, revision.pk)
+        decide_revision(self.publisher, revision.pk, True)
+        self.assertEqual(self.public()["standings"], tables)
+        self.assertEqual(Edition.objects.get(pk=1).progression_status, "final_ready")
+        self.assertEqual(next(m for m in self.public()["matches"] if m["id"] == third.pk)["stage"], "Third place")
+
     def test_complete_ties_pause_until_audited_decisions(self):
         from .services.progression import resolve_tie
         self.finish_groups(tied=True)

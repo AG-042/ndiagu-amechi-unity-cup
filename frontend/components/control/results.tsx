@@ -14,7 +14,7 @@ export type Revision = { id: number; match: number; home_score: number; away_sco
 
 const views = [["all","All"],["draft","Drafts"],["submitted","In review"],["approved","Published"]] as const;
 const stateNames: Record<string,string> = { draft: "Draft", submitted: "In review", approved: "Published", rejected: "Rejected", superseded: "Replaced", stale: "Out of date" };
-const stageNames: Record<string,string> = { group: "Group stage", semi: "Semifinal", final: "Final" };
+const stageNames: Record<string,string> = { group: "Group stage", semi: "Semifinal", third: "Third place", final: "Final" };
 
 export function ResultEditor({ data, reload, initialView }: { data: Data; reload: () => Promise<void>; initialView?: string }) {
   const user = useOrganizer();
