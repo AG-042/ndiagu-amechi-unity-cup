@@ -115,14 +115,31 @@ def advance(edition_id, actor):
                 state = "waiting_semifinals"
                 first.refresh_from_db(); second.refresh_from_db()
                 home, away = winner(first), winner(second)
+                third = edition.matches.filter(stage="third", published=True).exclude(status="cancelled").first()
                 if home and away:
                     final = bracket_match(edition, "final", "final")
-                    if assign(edition, final, home, away, actor):
+                    # The playoff is optional by edition; only the organizer schedules it.
+                    # Derive the losers from the same approved semifinal results as the finalists.
+                    third_ok = not third or assign(edition, third,
+                        first.away_id if home == first.home_id else first.home_id,
+                        second.away_id if away == second.home_id else second.home_id, actor)
+                    if assign(edition, final, home, away, actor) and third_ok:
                         state = "completed" if winner(final) else "final_tie_pending" if final.status == "finished" else "final_ready"
                     else:
                         state = "manual_bracket_conflict"
-                elif any(m.status == "finished" and not winner(m) for m in (first, second)):
-                    state = "knockout_tie_pending"
+                else:
+                    downstream = edition.matches.filter(stage__in=("final", "third"), auto_assigned=True)
+                    for match in downstream:
+                        if not match.home_id and not match.away_id:
+                            continue
+                        if match.is_live or match.revisions.exists():
+                            state = "manual_bracket_conflict"
+                            continue
+                        Match.objects.filter(pk=match.pk).update(home=None, away=None, version=F("version") + 1)
+                        audit(actor, "automatic assignment withdrawn", match, "Semifinal winner no longer confirmed; date preserved.")
+                        Edition.objects.filter(pk=edition.pk).update(data_revision=F("data_revision") + 1, updated_at=timezone.now())
+                    if state != "manual_bracket_conflict" and any(m.status == "finished" and not winner(m) for m in (first, second)):
+                        state = "knockout_tie_pending"
     if state in ("waiting_groups", "rules_pending", "unresolved_tie") and invalidate_unplayed(edition, actor):
         state = "manual_bracket_conflict"
     Edition.objects.filter(pk=edition.pk).update(progression_status=state)

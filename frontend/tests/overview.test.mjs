@@ -82,3 +82,11 @@ test('bracket winner is official only, with shootout separate from match score',
   assert.equal(knockoutWinnerIndex({...semi,score:[1,1],status:'finished'}),null);
   assert.equal(knockoutWinnerIndex({...semi,score:[1,1],status:'finished',shootout_score:[3,4]}),1);
 });
+
+test('the grand final replaces the third-place result on the same matchday', () => {
+  const third = {...match(10,'2027-01-01T13:00:00Z',[2,1]),stage:'Third place'};
+  const final = {...match(11,'2027-01-01T15:00:00Z'),stage:'Final'};
+  const view = overviewMatches([third,final],Date.parse('2027-01-01T14:50:00Z'));
+  assert.equal(view.featured,final);
+  assert.deepEqual(view.results,[third]);
+});

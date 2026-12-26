@@ -64,6 +64,7 @@ class Match(models.Model):
     class Stage(models.TextChoices):
         GROUP = "group", "Group stage"
         SEMI = "semi", "Semifinal"
+        THIRD = "third", "Third place"
         FINAL = "final", "Final"
 
     edition = models.ForeignKey(Edition, on_delete=models.CASCADE, related_name="matches")
@@ -80,7 +81,7 @@ class Match(models.Model):
     status = models.CharField(max_length=12, choices=[("scheduled", "Scheduled"), ("postponed", "Postponed"), ("cancelled", "Cancelled"), ("finished", "Finished")], default="scheduled")
     approved_revision = models.ForeignKey("ResultRevision", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     auto_assigned = models.BooleanField(default=False)
-    bracket_slot = models.CharField(max_length=8, blank=True, default="", choices=[("semi1", "Semifinal 1"), ("semi2", "Semifinal 2"), ("final", "Final")])
+    bracket_slot = models.CharField(max_length=8, blank=True, default="", choices=[("semi1", "Semifinal 1"), ("semi2", "Semifinal 2"), ("third", "Third place"), ("final", "Final")])
     version = models.PositiveIntegerField(default=1)
     live_home_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     live_away_score = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
@@ -123,7 +124,7 @@ class Match(models.Model):
         return self._live_detail("assists")
 
     def clean(self):
-        if self.bracket_slot and ((self.bracket_slot.startswith("semi") and self.stage != self.Stage.SEMI) or (self.bracket_slot == "final" and self.stage != self.Stage.FINAL)):
+        if self.bracket_slot and ((self.bracket_slot.startswith("semi") and self.stage != self.Stage.SEMI) or (self.bracket_slot == "final" and self.stage != self.Stage.FINAL) or (self.bracket_slot == "third" and self.stage != self.Stage.THIRD)):
             raise ValidationError("The bracket slot must match the stage.")
         if any(team and team.edition_id != self.edition_id for team in (self.home, self.away)):
             raise ValidationError("Both teams must be from the same edition as the match.")

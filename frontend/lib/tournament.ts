@@ -45,7 +45,9 @@ export function overviewMatches(matches: Match[], now: number) {
   // A kickoff alone never means play has started. Only a published score is official.
   const todayOfficial = results.find((m) => m.status !== "cancelled" && m.status !== "postponed" && onWatMatchday(m, now));
   const todayPending = scheduled.find((m) => onWatMatchday(m, now));
-  return { fixtures, results, featured: live ?? todayOfficial ?? todayPending ?? next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
+  // On a double-header, a completed early fixture shouldn't hide the later match.
+  const laterToday = todayOfficial && todayPending && Date.parse(todayPending.kickoff!) > Date.parse(todayOfficial.kickoff!) ? todayPending : null;
+  return { fixtures, results, featured: live ?? laterToday ?? todayOfficial ?? todayPending ?? next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
 }
 
 export type TeamRosterLinks = { byId: Record<number, string>; byName: Record<string, string> };
