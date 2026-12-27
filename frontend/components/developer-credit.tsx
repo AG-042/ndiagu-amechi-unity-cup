@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { developerContactLinks } from "../lib/developer-contact";
 
 function contacts(slug?: string) {
@@ -10,7 +11,7 @@ export function DeveloperCredit({ slug }: { slug?: string }) {
   if (!links) return null;
   return <aside className="developer-credit surface" id="developer" aria-labelledby="developer-title">
     <div className="developer-credit-content">
-      <span className="developer-credit-initials" aria-hidden="true">CN</span>
+      <Image className="developer-credit-logo" src="/ag-grid.svg" width={46} height={46} alt="AG" unoptimized/>
       <div>
         <p className="developer-credit-kicker">Meet the developer</p>
         <h2 id="developer-title">Chiagozie Stanley Nwobodo</h2>
