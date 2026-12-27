@@ -357,7 +357,7 @@
 .public-site .developer-credit { margin-top: 20px; padding: clamp(14px, 3vw, 20px); display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; border: 1px solid #cdd8c6; background: #f9faf1; scroll-margin-top: 80px; }
 .developer-credit-content { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1 1 390px; }
 .developer-credit-content > div { min-width: 0; }
-.developer-credit-initials { display: grid; place-items: center; background: #e4edd6; color: #244736; font-size: .86rem; font-weight: 800; border-radius: 10px; width: 39px; height: 39px; flex: 0 0 39px; }
+.developer-credit-logo { display: block; width: 46px; height: 46px; flex: 0 0 46px; object-fit: contain; }
 .developer-credit-kicker { color: #48634d; font-size: .65rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
 .developer-credit h2 { font-size: 1.03rem; letter-spacing: -.02em; margin-block: 3px; color: #153d30; }
 .developer-credit-role { color: #41614c; font-size: .77rem; font-weight: 650; }
