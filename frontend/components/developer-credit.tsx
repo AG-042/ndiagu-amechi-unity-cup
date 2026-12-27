@@ -16,7 +16,7 @@ export function DeveloperCredit({ slug }: { slug?: string }) {
         <p className="developer-credit-kicker">Meet the developer</p>
         <h2 id="developer-title">Chiagozie Stanley Nwobodo</h2>
         <p className="developer-credit-role">Software Engineer · Python, APIs, payments & web apps</p>
-        <p>Enjoying the Unity Cup website? Looking for a software developer for your business or project, or know someone who is? Let’s connect.<br/><a className="developer-footer-credit" href="https://agverse.nwobodochiagoziestan.chatgpt.site" target="_blank" rel="noopener noreferrer">Explore my portfolio · AGverse</a></p>
+        <p>Enjoying the Unity Cup website? Looking for a software developer for your business or project, or know someone who is? Let’s connect.<br/><a className="developer-footer-credit" href="https://agverse.vercel.app/" target="_blank" rel="noopener noreferrer">Explore my portfolio · AGverse</a></p>
       </div>
     </div>
     <div className="developer-credit-actions">
