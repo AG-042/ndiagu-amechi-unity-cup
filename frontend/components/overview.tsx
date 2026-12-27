@@ -7,6 +7,7 @@ import { FeaturedMatch, MatchRow, TeamIdentity } from "./match-ui";
 import Link from "next/link";
 import { SiteNav } from "./site-nav";
 import { MatchdayRollover } from "./matchday-rollover";
+import { DeveloperCredit } from "./developer-credit";
 
 export function SiteHeader({ data, slug }: { data: Cup | null; slug?: string }) {
   const base = `/editions/${encodeURIComponent(data?.slug ?? slug ?? "current")}`;
@@ -119,6 +120,8 @@ export function Overview({ data, now }: { data: Cup; now: number }) {
           <div className="surface">{upcoming.slice(0, 4).map((m) => <MatchRow key={m.id} match={m} teamLinks={teamLinks}/>)}{!upcoming.length && <EmptyState>No other fixtures published yet.</EmptyState>}</div>
         </section>
       </div>
+
+      <DeveloperCredit slug={data.slug}/>
 
       {groupStageComplete(data.matches) ? <KnockoutBracket data={data} teamLinks={teamLinks} showGroupLink/> : <section className="section-block programme-standings"><SectionHeading title="Group standings" icon="table"><Link className="text-link" href={base + "/standings"}>Full standings</Link></SectionHeading>
         <div className="standings-stack">{(["A", "B"] as const).map((group) => <div className="surface" key={group}><StandingsTable group={group} rows={data.standings[group]} teamLinks={teamLinks}/></div>)}</div>
