@@ -90,3 +90,24 @@ test('the grand final replaces the third-place result on the same matchday', () 
   assert.equal(view.featured,final);
   assert.deepEqual(view.results,[third]);
 });
+
+
+test('feature the final after the last semifinal matchday, except for a live third-place match', () => {
+  const semi1 = {...match(7,'2026-12-28T15:00:00Z',[3,0]),stage:'Semifinal',status:'finished'};
+  const semi2 = {...match(8,'2026-12-29T15:00:00Z',[0,0]),stage:'Semifinal',status:'finished',shootout_score:[5,4]};
+  const third = {...match(10,'2027-01-01T13:00:00Z'),stage:'Third place',status:'scheduled'};
+  const final = {...match(9,'2027-01-01T15:00:00Z'),stage:'Final',status:'scheduled'};
+  const fixtures = [semi1,semi2,third,final];
+  assert.equal(overviewMatches(fixtures,Date.parse('2026-12-29T22:59:59.999Z')).featured,semi2);
+  assert.equal(overviewMatches(fixtures,Date.parse('2026-12-29T23:00:00Z')).featured,final);
+  assert.equal(overviewMatches(fixtures,Date.parse('2027-01-01T13:02:00Z')).featured,final);
+  const liveThird = {...third,is_live:true,live_score:[0,0]};
+  assert.equal(overviewMatches([semi1,semi2,liveThird,final],Date.parse('2027-01-01T13:05:00Z')).featured,liveThird);
+  const finishedThird = {...third,score:[1,0],status:'finished'};
+  assert.equal(overviewMatches([semi1,semi2,finishedThird,final],Date.parse('2027-01-01T14:45:00Z')).featured,final);
+  const liveFinal = {...final,is_live:true,live_score:[0,0]};
+  assert.equal(overviewMatches([semi1,semi2,finishedThird,liveFinal],Date.parse('2027-01-01T15:05:00Z')).featured,liveFinal);
+  assert.equal(overviewMatches([semi1,semi2,liveThird,liveFinal],Date.parse('2027-01-01T15:05:00Z')).featured,liveFinal);
+  const finishedFinal = {...final,score:[0,0],status:'finished',shootout_score:[4,3]};
+  assert.equal(overviewMatches([semi1,semi2,finishedThird,finishedFinal],Date.parse('2027-01-01T17:00:00Z')).featured,finishedFinal);
+});

@@ -40,14 +40,22 @@ export function overviewMatches(matches: Match[], now: number) {
   const fixtures = matches.filter((m) => m.score === null).sort((a, b) => (a.kickoff ? Date.parse(a.kickoff) : Infinity) - (b.kickoff ? Date.parse(b.kickoff) : Infinity) || a.id - b.id);
   const results = matches.filter((m) => m.score !== null).sort((a, b) => (b.kickoff ? Date.parse(b.kickoff) : -Infinity) - (a.kickoff ? Date.parse(a.kickoff) : -Infinity) || b.id - a.id);
   const scheduled = fixtures.filter((m) => !m.status || m.status === "scheduled");
-  const live = fixtures.find((m) => publicLiveScore(m) !== null);
+  const live = fixtures.find((m) => m.stage === "Final" && publicLiveScore(m) !== null) ?? fixtures.find((m) => publicLiveScore(m) !== null);
   const next = scheduled.find((m) => m.kickoff && Date.parse(m.kickoff) >= now);
   // A kickoff alone never means play has started. Only a published score is official.
   const todayOfficial = results.find((m) => m.status !== "cancelled" && m.status !== "postponed" && onWatMatchday(m, now));
   const todayPending = scheduled.find((m) => onWatMatchday(m, now));
   // On a double-header, a completed early fixture shouldn't hide the later match.
   const laterToday = todayOfficial && todayPending && Date.parse(todayPending.kickoff!) > Date.parse(todayOfficial.kickoff!) ? todayPending : null;
-  return { fixtures, results, featured: live ?? laterToday ?? todayOfficial ?? todayPending ?? next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
+  // Once the finalists are known, spotlight the grand final until kickoff. The
+  // third-place playoff only interrupts it when actually live. Keep the last
+  // semifinal result on its own matchday before rolling over at WAT midnight.
+  const semifinals = matches.filter((m) => m.stage === "Semifinal");
+  const finalistsKnown = semifinals.length === 2 && semifinals.every((m) => knockoutWinnerIndex(m) !== null);
+  const priorityFinal = finalistsKnown && (!todayOfficial || todayOfficial.stage === "Third place")
+    ? scheduled.find((m) => m.stage === "Final" && m.kickoff && Date.parse(m.kickoff) >= watDayStart(now))
+    : null;
+  return { fixtures, results, featured: live ?? priorityFinal ?? laterToday ?? todayOfficial ?? todayPending ?? next ?? results[0] ?? scheduled.find((m) => !m.kickoff) ?? null };
 }
 
 export type TeamRosterLinks = { byId: Record<number, string>; byName: Record<string, string> };
